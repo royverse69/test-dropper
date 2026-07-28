@@ -138,12 +138,11 @@
         .input-group label { display: block; margin-bottom: 8px; font-size: 0.85em; color: var(--text-secondary); font-weight: 500; }
         .input-control {
             width: 100%; background: var(--bg-surface); border: 1px solid var(--border-subtle);
-            color: var(--text-main); padding: 10px 16px; border-radius: var(--radius-md);
-            transition: var(--transition-fast); box-sizing: border-box; min-height: 42px;
+            color: var(--text-main); padding: 12px 16px; border-radius: var(--radius-md);
+            transition: var(--transition-fast); min-height: 44px;
         }
         .input-control:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-glow); background: var(--bg-elevated); }
         .input-control:disabled { opacity: 0.6; cursor: not-allowed; }
-        textarea.input-control { min-height: auto; }
         
         select.input-control { 
             appearance: none; 
@@ -175,7 +174,7 @@
             width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--text-secondary);
             position: relative; display: flex; justify-content: center; align-items: center;
             transition: var(--transition-smooth); animation: pulse-clock 4s infinite;
-            background: rgba(255,255,255,0.02); cursor: pointer;
+            background: rgba(255,255,255,0.02); cursor: pointer; flex-shrink: 0;
         }
         .premium-clock-icon::before {
             content: ''; position: absolute; width: 2px; height: 10px;
@@ -286,7 +285,7 @@
         .top-user-avatar { 
             width: 32px; height: 32px; border-radius: 50%; background: var(--bg-elevated); 
             display: flex; align-items: center; justify-content: center; overflow: hidden; 
-            cursor: pointer; border: 1px solid var(--border-subtle); transition: var(--transition-fast); 
+            cursor: pointer; border: 1px solid var(--border-subtle); transition: var(--transition-fast); flex-shrink: 0;
         }
         .top-user-avatar:hover { border-color: var(--accent-primary); }
         .top-user-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -318,7 +317,7 @@
         .progress-bar-fill { height: 100%; background: var(--accent-primary); width: 0%; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); border-radius: var(--radius-full);}
         .progress-bar-fill.success { background: var(--success); }
 
-        .heatmap-wrapper { overflow-x: auto; padding: 32px 8px 12px 8px; margin-top: -24px; }
+        .heatmap-wrapper { overflow-x: auto; padding-bottom: 8px; padding-top: 35px; margin-top: -25px; }
         .heatmap-grid { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; gap: 4px; }
         .heatmap-cell { width: 12px; height: 12px; border-radius: 2px; background: var(--bg-elevated); transition: 0.2s; position: relative; }
         .heatmap-cell:hover { transform: scale(1.2); z-index: 2; border: 1px solid var(--text-main); }
@@ -338,7 +337,7 @@
         .lib-pulse-ring {
             width: 120px; height: 120px; border-radius: 50%; background: var(--bg-elevated);
             margin: 0 auto; display: flex; align-items: center; justify-content: center;
-            font-size: 2.5rem; color: var(--text-tertiary); position: relative; transition: var(--transition-smooth);
+            font-size: 2.5rem; color: var(--text-tertiary); position: relative; transition: var(--transition-smooth); flex-shrink: 0;
         }
         .lib-pulse-ring.active { color: var(--accent-primary); background: var(--accent-transparent); }
         .lib-pulse-ring.active::before, .lib-pulse-ring.active::after {
@@ -397,6 +396,8 @@
             .settings-sidebar { width: 100%; flex-direction: row; border-right: none; border-bottom: 1px solid var(--border-subtle); padding-right: 0; padding-bottom: var(--spacing-md); overflow-x: auto;}
             .settings-tab { white-space: nowrap; flex-shrink: 0; }
             .progress-ring-container { max-width: 250px; }
+            
+            #top-universal-clock { display: none; } /* Hide on tiny mobile screens to save space */
         }
 
         @media (min-width: 769px) {
@@ -448,11 +449,9 @@
             <header class="topbar">
                 <div>
                     <h2 id="view-title">Dashboard</h2>
-                    <div style="display: flex; gap: 8px; align-items: center;">
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                         <p class="text-muted text-sm" id="current-date-header">Loading...</p>
-                        <span class="text-muted text-sm" style="margin: 0 4px;">•</span>
-                        <p class="font-mono text-sm" id="header-world-clock" style="color: var(--text-main); font-weight: 500;">--:--</p>
-                        <span class="text-muted text-sm" style="margin: 0 4px 0 0">•</span>
+                        <p class="text-muted text-sm font-mono" id="top-universal-clock" style="border-left: 1px solid var(--border-subtle); padding-left: 8px;"></p>
                         <div class="sync-status" id="global-sync-status"><span class="sync-dot"></span> Synced</div>
                     </div>
                 </div>
@@ -477,7 +476,7 @@
                                     <div class="timer-meta" id="dash-timer-sub" style="text-align: left;">READY TO FOCUS</div>
                                     <div class="timer-display-huge font-mono" id="dash-timer-display" style="font-size: clamp(3rem, 5vw, 4.5rem); margin: 0; text-align: left;">00:00:00</div>
                                 </div>
-                                <div style="display: flex; flex-direction: column; gap: 8px; min-width: 120px;">
+                                <div style="display: flex; flex-direction: row; gap: 8px; flex-wrap: wrap;">
                                     <button class="btn btn-primary" id="dash-btn-start" onclick="FocusTimer.start()"><i class="ph-fill ph-play"></i> Start</button>
                                     <button class="btn" id="dash-btn-pause" style="display:none;" onclick="FocusTimer.pause()"><i class="ph-fill ph-pause"></i> Pause</button>
                                     <button class="btn btn-danger" id="dash-btn-stop" onclick="FocusTimer.stop()" disabled><i class="ph-fill ph-stop"></i> End</button>
@@ -503,24 +502,24 @@
                                 <span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Consistency</span>
                                 <i class="ph-fill ph-fire" style="color: var(--warning); font-size: 1.2em;"></i>
                             </div>
-                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 4px;">
-                                <div style="font-size: clamp(2.5rem, 4vw, 3rem); font-weight: 700; color: var(--warning); line-height: 1;" id="dash-streak-current">0</div>
-                                <div class="text-sm font-medium" style="margin-top: 4px;">Day Streak</div>
-                                <div class="text-xs text-muted">Best: <span id="dash-streak-best">0</span></div>
+                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 8px; padding-bottom: 8px;">
+                                <div style="font-size: clamp(2.2rem, 5vw, 3rem); font-weight: 700; color: var(--warning); line-height: 1;" id="dash-streak-current">0</div>
+                                <div class="text-sm font-medium" style="line-height: 1;">Day Streak</div>
+                                <div class="text-xs text-muted" style="line-height: 1;">Best: <span id="dash-streak-best">0</span></div>
                             </div>
                         </div>
 
                         <div class="card d-col-6 d-col-lg-3 draggable-widget" id="wid-lib" draggable="true" onclick="if(!event.target.closest('.drag-handle')) UI.switchView('library')" style="cursor: pointer; transition: transform 0.2s;">
                             <div class="card-header"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Library</span></div>
-                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 4px;">
-                                <i class="ph-fill ph-books" id="dash-lib-icon" style="font-size: 2.2rem; color: var(--text-tertiary); transition: 0.3s; margin-bottom: 4px;"></i>
-                                <div class="font-mono" style="font-weight: 600; font-size: 1.2rem; line-height: 1;" id="dash-lib-timer">00:00:00</div>
-                                <div class="text-xs text-muted" id="dash-lib-status">Clocked Out</div>
+                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 8px; padding-bottom: 8px;">
+                                <i class="ph-fill ph-books" id="dash-lib-icon" style="font-size: clamp(1.8rem, 4vw, 2.2rem); color: var(--text-tertiary); transition: 0.3s; line-height: 1;"></i>
+                                <div class="font-mono font-weight: 600" id="dash-lib-timer" style="font-size: clamp(1rem, 3vw, 1.2rem); line-height: 1;">00:00:00</div>
+                                <div class="text-xs text-muted" id="dash-lib-status" style="line-height: 1;">Clocked Out</div>
                             </div>
                         </div>
 
                         <div class="card d-col-12 d-col-lg-6 draggable-widget" id="wid-heatmap" draggable="true">
-                            <div class="card-header"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Annual Heatmap</span></div>
+                            <div class="card-header" style="z-index: 10; position: relative;"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Annual Heatmap</span></div>
                             <div class="heatmap-wrapper"><div class="heatmap-grid" id="dash-heatmap-grid"></div></div>
                         </div>
 
@@ -592,7 +591,9 @@
                             <div class="lib-pulse-ring" id="lib-main-icon"><i class="ph-fill ph-books"></i></div>
                             <h3 style="margin: var(--spacing-md) 0 8px;" id="lib-status-text">Ready to enter</h3>
                             <div class="font-mono text-muted" style="font-size: 2rem; margin-bottom: var(--spacing-md);" id="lib-timer-display">00:00:00</div>
-                            <button class="btn btn-primary" id="btn-lib-toggle" onclick="LibraryTracker.toggle()" style="border-radius: var(--radius-full); padding: 12px 40px; font-size: 1.1em;">Clock In</button>
+                            <div style="display:flex; justify-content:center; gap:8px;">
+                                <button class="btn btn-primary" id="btn-lib-toggle" onclick="LibraryTracker.toggle()" style="border-radius: var(--radius-full); padding: 12px 40px; font-size: 1.1em;">Clock In</button>
+                            </div>
                         </div>
                         <div class="card" style="display: flex; flex-direction: column; gap: var(--spacing-md);">
                             <div class="card-header"><span class="card-title">Library Statistics (This Week)</span></div>
@@ -604,9 +605,9 @@
                             </div>
                         </div>
                         <div class="card col-span-full">
-                            <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+                            <div class="card-header">
                                 <span class="card-title">Recent Library Visits</span>
-                                <button class="btn btn-sm" onclick="LibraryTracker.manualLog()"><i class="ph ph-plus"></i> Log Missed Visit</button>
+                                <button class="btn btn-sm btn-icon" title="Log Missed Library Visit" onclick="UI.openModal('manual-session-modal', true, true)"><i class="ph ph-plus"></i></button>
                             </div>
                             <div class="list-container" id="lib-history-list" style="max-height: 300px;"></div>
                         </div>
@@ -624,10 +625,10 @@
                                 <div style="display:flex; gap:8px; flex-wrap: wrap; align-items: center;">
                                     <div style="position: relative;">
                                         <i class="ph ph-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-secondary);"></i>
-                                        <input type="text" class="input-control" id="filter-search" placeholder="Search notes, chapters..." style="padding-left: 32px; padding-top: 6px; padding-bottom: 6px; border-radius: var(--radius-full); width: 200px;" oninput="AnalyticsSystem.debouncedRender()">
+                                        <input type="text" class="input-control" id="filter-search" placeholder="Search notes, chapters..." style="padding-left: 32px; padding-top: 6px; padding-bottom: 6px; border-radius: var(--radius-full); width: 200px; min-height: 36px;" oninput="AnalyticsSystem.debouncedRender()">
                                     </div>
-                                    <select class="input-control dynamic-subject-list" id="filter-subject" style="padding: 6px 32px 6px 12px; border-radius: var(--radius-full); width: auto;" onchange="AnalyticsSystem.renderStats()"></select>
-                                    <select class="input-control" id="filter-time" style="padding: 6px 32px 6px 12px; border-radius: var(--radius-full); width: auto;" onchange="AnalyticsSystem.renderStats()">
+                                    <select class="input-control dynamic-subject-list" id="filter-subject" style="padding: 6px 32px 6px 12px; border-radius: var(--radius-full); width: auto; min-height: 36px;" onchange="AnalyticsSystem.renderStats()"></select>
+                                    <select class="input-control" id="filter-time" style="padding: 6px 32px 6px 12px; border-radius: var(--radius-full); width: auto; min-height: 36px;" onchange="AnalyticsSystem.renderStats()">
                                         <option value="all">All Time</option><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option>
                                     </select>
                                     <button class="btn btn-icon btn-sm btn-danger" onclick="AnalyticsSystem.bulkDeleteFiltered()" title="Delete Filtered Logs"><i class="ph ph-trash"></i></button>
@@ -668,32 +669,6 @@
         </div>
     </div>
 
-    <!-- Midnight Recovery Modal -->
-    <div class="modal-backdrop" id="recovery-modal" style="z-index: 10006;">
-        <div class="modal" style="max-width: 450px;">
-            <div class="modal-header" style="margin-bottom: 8px;">
-                <div class="modal-title" id="recovery-title">Unfinished Session Found</div>
-            </div>
-            <p id="recovery-desc" style="color: var(--text-secondary); margin-bottom: var(--spacing-lg);">It looks like you left a timer running yesterday. What time did you actually finish?</p>
-            
-            <div class="input-group" style="display:flex; align-items:center; gap:16px;">
-                <div style="flex:1;">
-                    <label>Started At</label>
-                    <div id="recovery-start-time" class="font-mono" style="padding: 12px; background: var(--bg-elevated); border-radius: var(--radius-md); color: var(--text-secondary);">--:--</div>
-                </div>
-                <div style="flex:1;">
-                    <label>Finished At</label>
-                    <input type="time" class="input-control font-mono" id="recovery-end-time" value="23:59">
-                </div>
-            </div>
-
-            <div class="modal-actions" style="margin-top: 16px;">
-                <button class="btn btn-danger" id="recovery-discard-btn" style="background:transparent;">Discard Session</button>
-                <button class="btn btn-primary" id="recovery-save-btn">Save Real Time</button>
-            </div>
-        </div>
-    </div>
-
     <div id="fullscreen-overlay">
         <button class="btn btn-icon fs-exit" onclick="FocusTimer.exitFullscreen()" style="color: var(--text-secondary);"><i class="ph ph-corners-in" style="font-size: 1.5rem;"></i></button>
         <div class="fs-wall-clock font-mono" id="fs-actual-clock">--:--</div>
@@ -710,7 +685,7 @@
         </div>
     </div>
 
-    <!-- Modals (Manual Session & Settings) -->
+    <!-- Log Session / Library Modal -->
     <div class="modal-backdrop" id="manual-session-modal">
         <div class="modal">
             <div class="modal-header">
@@ -719,6 +694,7 @@
             </div>
             <form id="form-manual-session" style="display: flex; flex-direction: column; flex: 1;">
                 <input type="hidden" id="manual-id">
+                <input type="hidden" id="manual-type" value="session">
                 
                 <!-- Displayed when auto-logging an ended session -->
                 <div id="auto-duration-display" style="display:none; text-align: center; margin-bottom: 24px; padding: 24px; background: var(--bg-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
@@ -743,7 +719,7 @@
                 </div>
 
                 <div class="input-group" id="manual-chapter-group"><label>Chapter / Topic</label><input type="text" class="input-control" id="manual-chapter"></div>
-                <div class="input-group"><label>Notes</label><textarea class="input-control" id="manual-notes" rows="2" placeholder="Any insights?"></textarea></div>
+                <div class="input-group" id="manual-notes-group"><label>Notes</label><textarea class="input-control" id="manual-notes" rows="2" placeholder="Any insights?"></textarea></div>
                 
                 <div class="modal-actions" style="margin-top: auto;">
                     <button type="button" class="btn btn-danger" id="btn-discard-session" onclick="FocusTimer.discardSession()" style="display: none; background:transparent;">Discard</button>
@@ -754,6 +730,7 @@
         </div>
     </div>
 
+    <!-- Settings Modal -->
     <div class="modal-backdrop" id="settings-modal">
         <div class="modal" style="max-width: 800px; height: 80vh;">
             <div class="modal-header">
@@ -820,7 +797,11 @@
         // Generate consistent device tracking ID
         const deviceId = Math.random().toString(36).substring(2, 15);
         
-        // Use user's Firebase config fallback seamlessly
+        // Canvas compliant configuration injection
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        // Sanitize for RTDB which hates periods and brackets
+        const safeAppId = appId.replace(/[.#$\[\]/]/g, '_'); 
+
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
             apiKey: "AIzaSyASAQ-W3ksfTfYb_OjQj4gW0M9kXiz981A",
             authDomain: "redropprevention.firebaseapp.com",
@@ -887,7 +868,6 @@
                 try { 
                     WakeLockManager.lock = await navigator.wakeLock.request('screen'); 
                     WakeLockManager.lock.addEventListener('release', () => {
-                        // Re-acquire if visibility triggers standard cleanup improperly
                         if(WakeLockManager.shouldBeLocked() && document.visibilityState === 'visible') {
                             setTimeout(() => WakeLockManager.request(), 200);
                         }
@@ -905,6 +885,29 @@
             if (document.visibilityState === 'visible') WakeLockManager.update(); 
         });
 
+        // Midnight check and Universal Clock
+        setInterval(() => {
+            const now = new Date(); let hours = now.getHours(); let ampm = '';
+            if(State.settings.clockFormat === '12') { ampm = hours >= 12 ? ' PM' : ' AM'; hours = hours % 12; hours = hours ? hours : 12; } 
+            else { hours = hours.toString().padStart(2, '0'); }
+            const clockText = `${hours}:${now.getMinutes().toString().padStart(2, '0')}${ampm}`;
+            DOM.wallClock.textContent = clockText;
+            document.getElementById('top-universal-clock').textContent = clockText;
+
+            // Simple Midnight monitor logic (auto pause running timers if day changes abruptly)
+            if(State.timer.running && State.timer.start) {
+                if (Utils.getTodayStr() !== Utils.getTodayStr(new Date(State.timer.start))) {
+                    FocusTimer.pause();
+                    DataLayer.saveLiveState();
+                }
+            }
+            if(State.libSession.active && State.libSession.start) {
+                if (Utils.getTodayStr() !== Utils.getTodayStr(new Date(State.libSession.start))) {
+                    LibraryTracker.toggle(); // Turn off automatically over midnight
+                }
+            }
+        }, 1000);
+
         const Utils = {
             formatMs: (ms) => {
                 let s = Math.floor(Math.max(0, ms) / 1000); let h = Math.floor(s / 3600); let m = Math.floor((s % 3600) / 60); let secs = s % 60;
@@ -914,8 +917,8 @@
                 let m = Math.floor(Math.max(0, ms) / 60000); let h = Math.floor(m / 60);
                 return `${h}h ${m%60}m`;
             },
-            getTodayStr: () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; },
-            getStartOfDay: (ts = Date.now()) => { const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); },
+            getTodayStr: (d = new Date()) => { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; },
+            getStartOfDay: (d = new Date()) => { d.setHours(0,0,0,0); return d.getTime(); },
             getStartOfWeek: () => { const d = new Date(); const day = d.getDay(); const diff = d.getDate() - day + (day === 0 ? -6 : 1); d.setDate(diff); d.setHours(0,0,0,0); return d.getTime(); },
             playAudio: (type) => {
                 try {
@@ -944,17 +947,11 @@
 
         window.DataLayer = {
             unsubs: [],
-            
-            // Smart Pathing: Guarantees your original Firebase security rules (`users/UID/...`) work on your GitHub pages deployment,
-            // while keeping the app functional if previewed here.
-            getPath: (col) => {
-                const isImmersive = typeof __app_id !== 'undefined';
-                const basePath = isImmersive ? `artifacts/${__app_id}/users` : 'users';
-                return `${basePath}/${State.user.uid}/${col}`;
-            },
+            // Native secure paths aligned entirely to users/{uid} based on security rules
+            getPath: (col) => `users/${State.user.uid}/${col}`,
             
             initRealtimeSync: () => {
-                if (DataLayer.unsubs.length > 0) DataLayer.cleanup(); 
+                if (DataLayer.unsubs.length > 0) DataLayer.cleanup(); // Clean duplicate listeners
                 
                 const uid = State.user.uid;
                 
@@ -965,7 +962,7 @@
                     } else {
                         setDoc(doc(db, DataLayer.getPath('profile'), 'data'), { subjects: State.subjects }, { merge: true });
                     }
-                    if (!State.timer.subject && State.subjects.length > 0) State.timer.subject = State.subjects[0];
+                    if(!State.timer.subject) State.timer.subject = State.subjects[0] || 'Physics';
                     UI.renderSubjectDropdowns();
                 }));
 
@@ -997,7 +994,7 @@
                     }
                 }));
 
-                // Sessions History 
+                // Sessions History (In memory sorting for Canvas strict queries)
                 DataLayer.unsubs.push(onSnapshot(query(collection(db, DataLayer.getPath('sessions'))), (snap) => {
                     State.sessions = snap.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => b.startTime - a.startTime);
                     UI.updateDashboard(); AnalyticsSystem.debouncedRender();
@@ -1014,15 +1011,9 @@
 
             initPresence: () => {
                 if(!State.user) return;
-                const uid = State.user.uid;
-                
                 try {
-                    const isImmersive = typeof __app_id !== 'undefined';
-                    const presencePath = isImmersive 
-                        ? `artifacts/${__app_id.replace(/[.#$\[\]\/]/g, '_')}/presence` 
-                        : 'presence';
-                        
-                    const myConnectionsRef = rtdbRef(rtdb, `${presencePath}/${uid}/${deviceId}`);
+                    const uid = State.user.uid;
+                    const myConnectionsRef = rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${uid}/${deviceId}`);
                     const connectedRef = rtdbRef(rtdb, '.info/connected');
                     
                     onValue(connectedRef, (snap) => {
@@ -1036,7 +1027,7 @@
                         }
                     });
 
-                    const presenceRef = rtdbRef(rtdb, `${presencePath}/${uid}`);
+                    const presenceRef = rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${uid}`);
                     onValue(presenceRef, (snap) => {
                         const active = [];
                         snap.forEach(childSnap => { 
@@ -1048,17 +1039,17 @@
                         });
                         UI.renderPresence(uniqueActive);
                     });
-                } catch(e) { console.debug("Presence initialization failed. Non-fatal.", e); }
+                } catch (e) {
+                    console.debug("Presence initialization failed. Safe to ignore.", e);
+                }
             },
 
             cleanup: () => {
                 DataLayer.unsubs.forEach(unsub => unsub());
                 DataLayer.unsubs = [];
-                if(State.user) {
-                    const isImmersive = typeof __app_id !== 'undefined';
-                    const presencePath = isImmersive ? `artifacts/${__app_id.replace(/[.#$\[\]\/]/g, '_')}/presence` : 'presence';
-                    rtdbSet(rtdbRef(rtdb, `${presencePath}/${State.user.uid}/${deviceId}`), null).catch(()=>{});
-                }
+                try {
+                    if(State.user) rtdbSet(rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${State.user.uid}/${deviceId}`), null);
+                } catch(e) {}
             },
 
             saveLiveState: () => {
@@ -1075,7 +1066,11 @@
                     await setDoc(doc(db, DataLayer.getPath('sessions'), id), { ...sessionObj, id }, {merge: true});
                 } catch(e) { console.error("Save Session Error", e); }
             },
+            
             deleteSession: async (id) => { await deleteDoc(doc(db, DataLayer.getPath('sessions'), id)); },
+            
+            deleteLibraryVisit: async (id) => { await deleteDoc(doc(db, DataLayer.getPath('library'), id)); },
+            
             saveSettings: async (settings) => { await setDoc(doc(db, DataLayer.getPath('settings'), 'prefs'), settings, {merge:true}); },
             
             saveLibraryVisit: async (visitObj) => {
@@ -1085,7 +1080,6 @@
                     await setDoc(doc(db, DataLayer.getPath('library'), id), { ...visitObj, id }, {merge: true});
                 } catch(e) { console.error("Save Library Error", e); }
             },
-            deleteLibraryVisit: async (id) => { await deleteDoc(doc(db, DataLayer.getPath('library'), id)); },
 
             saveSubjects: async (subjects) => {
                 State.subjects = subjects;
@@ -1160,90 +1154,24 @@
 
         window.UndoSystem = {
             timeout: null, pendingAction: null,
-            requestDelete: (id, type = 'sessions') => {
+            requestDeleteSession: (id) => {
                 UndoSystem.executePending(); 
-                const prefix = type === 'library' ? 'lib-row-' : 'session-row-';
-                const el = document.getElementById(`${prefix}${id}`); if(el) el.style.display = 'none';
-                
-                UndoSystem.pendingAction = async () => { 
-                    if (type === 'library') await DataLayer.deleteLibraryVisit(id);
-                    else await DataLayer.deleteSession(id);
-                    UndoSystem.pendingAction = null; 
-                };
-                
-                const sb = document.getElementById('snackbar'); sb.classList.add('show');
-                document.getElementById('snackbar-text').textContent = (type === 'library' ? 'Library visit' : 'Session') + ' deleted.';
+                const el = document.getElementById(`session-row-${id}`); if(el) el.style.display = 'none';
+                UndoSystem.pendingAction = async () => { await DataLayer.deleteSession(id); UndoSystem.pendingAction = null; };
+                const sb = document.getElementById('snackbar'); document.getElementById('snackbar-text').textContent = 'Session deleted.'; sb.classList.add('show');
+                UndoSystem.timeout = setTimeout(() => { UndoSystem.executePending(); sb.classList.remove('show'); }, 5000);
+            },
+            requestDeleteLibrary: (id) => {
+                UndoSystem.executePending(); 
+                const el = document.getElementById(`lib-row-${id}`); if(el) el.style.display = 'none';
+                UndoSystem.pendingAction = async () => { await DataLayer.deleteLibraryVisit(id); UndoSystem.pendingAction = null; };
+                const sb = document.getElementById('snackbar'); document.getElementById('snackbar-text').textContent = 'Library visit deleted.'; sb.classList.add('show');
                 UndoSystem.timeout = setTimeout(() => { UndoSystem.executePending(); sb.classList.remove('show'); }, 5000);
             },
             executePending: () => { if(UndoSystem.pendingAction) { UndoSystem.pendingAction(); UndoSystem.pendingAction = null; } },
             executeUndo: () => {
                 clearTimeout(UndoSystem.timeout); UndoSystem.pendingAction = null;
-                document.getElementById('snackbar').classList.remove('show'); 
-                AnalyticsSystem.renderStats(); LibraryTracker.updateUI();
-            }
-        };
-
-        window.MidnightMonitor = {
-            init: () => {
-                setInterval(() => {
-                    const now = Date.now();
-                    const todayStart = Utils.getStartOfDay(now);
-
-                    if (State.timer.running && State.timer.start < todayStart) {
-                        FocusTimer.pause();
-                        RecoverySystem.triggerRecovery('focus', State.timer);
-                    }
-                    if (State.libSession.active && State.libSession.start < todayStart) {
-                        State.libSession.active = false;
-                        LibraryTracker.stopLocalIntervalOnly();
-                        DataLayer.saveLiveState();
-                        RecoverySystem.triggerRecovery('library', State.libSession);
-                    }
-                }, 60000); 
-            }
-        };
-
-        window.RecoverySystem = {
-            triggerRecovery: (type, sessionData) => {
-                const pending = JSON.parse(localStorage.getItem('pendingRecoveries') || '[]');
-                pending.push({ type, start: sessionData.start, subject: sessionData.subject || 'Library' });
-                localStorage.setItem('pendingRecoveries', JSON.stringify(pending));
-                RecoverySystem.checkPending();
-            },
-            checkPending: () => {
-                const pending = JSON.parse(localStorage.getItem('pendingRecoveries') || '[]');
-                if (pending.length > 0) {
-                    const toRecover = pending[0];
-                    RecoverySystem.showModal(toRecover);
-                }
-            },
-            showModal: (data) => {
-                document.getElementById('recovery-title').textContent = `Unfinished ${data.type === 'focus' ? 'Study' : 'Library'} Session`;
-                document.getElementById('recovery-start-time').textContent = new Date(data.start).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-                document.getElementById('recovery-end-time').value = "23:59";
-                document.getElementById('recovery-modal').classList.add('active');
-                
-                document.getElementById('recovery-save-btn').onclick = () => RecoverySystem.saveRecovery(data);
-                document.getElementById('recovery-discard-btn').onclick = () => { RecoverySystem.popPending(); };
-            },
-            saveRecovery: async (data) => {
-                const endStr = document.getElementById('recovery-end-time').value;
-                const dStr = new Date(data.start).toISOString().split('T')[0];
-                const end = new Date(`${dStr}T${endStr}`).getTime();
-                
-                if (data.type === 'focus') {
-                    await DataLayer.saveSession({ duration: end - data.start, startTime: data.start, endTime: end, subject: data.subject, chapter: '', notes: 'Recovered session' });
-                } else {
-                    await DataLayer.saveLibraryVisit({ duration: end - data.start, startTime: data.start, endTime: end });
-                }
-                RecoverySystem.popPending();
-            },
-            popPending: () => {
-                const pending = JSON.parse(localStorage.getItem('pendingRecoveries') || '[]');
-                pending.shift();
-                localStorage.setItem('pendingRecoveries', JSON.stringify(pending));
-                document.getElementById('recovery-modal').classList.remove('active');
-                if (pending.length > 0) RecoverySystem.checkPending();
+                document.getElementById('snackbar').classList.remove('show'); AnalyticsSystem.renderStats(); LibraryTracker.updateUI(); 
             }
         };
 
@@ -1291,6 +1219,7 @@
                 document.querySelectorAll('#focus-btn-pause, #dash-btn-pause, #fs-btn-pause').forEach(e => { e.style.display = 'inline-flex'; e.innerHTML = '<i class="ph-fill ph-pause"></i> Pause'; });
                 document.querySelectorAll('#focus-btn-stop, #dash-btn-stop, #fs-btn-stop').forEach(e => e.disabled = false);
                 
+                if (UI.currentView !== 'focus') document.getElementById('mini-timer').style.display = 'flex';
                 document.getElementById('mini-timer').classList.add('active');
                 document.getElementById('mini-timer-icon').className = 'ph-fill ph-pause';
                 document.getElementById('focus-subject-select').disabled = true; document.getElementById('focus-chapter-input').disabled = true;
@@ -1310,12 +1239,17 @@
                 document.getElementById('dash-timer-sub').textContent = isPaused ? 'PAUSED' : 'READY TO FOCUS';
                 document.getElementById('mini-timer-icon').className = 'ph-fill ph-play';
                 
-                document.querySelectorAll('#focus-btn-start, #dash-btn-start, #fs-btn-start').forEach(e => { 
-                    e.style.display = 'inline-flex'; 
-                    e.innerHTML = isPaused ? '<i class="ph-fill ph-play"></i> Resume' : '<i class="ph-fill ph-play"></i> Start'; 
-                });
+                const startText = isPaused ? '<i class="ph-fill ph-play"></i> Resume' : '<i class="ph-fill ph-play"></i> Start';
+                document.querySelectorAll('#focus-btn-start, #dash-btn-start, #fs-btn-start').forEach(e => { e.style.display = 'inline-flex'; e.innerHTML = startText; });
                 document.querySelectorAll('#focus-btn-pause, #dash-btn-pause, #fs-btn-pause').forEach(e => e.style.display = 'none');
                 
+                if (UI.currentView !== 'focus' && isPaused) {
+                    document.getElementById('mini-timer').style.display = 'flex';
+                } else if (!isPaused) {
+                    document.getElementById('mini-timer').style.display = 'none';
+                    document.getElementById('mini-timer').classList.remove('active');
+                }
+
                 FocusTimer.renderLoop(); WakeLockManager.update();
             },
 
@@ -1342,22 +1276,28 @@
                     if(discard) { FocusTimer.discardSession(); return; } 
                 }
                 
+                // Set modal for AUTO-LOGGING (hiding explicit date/time fields)
                 document.getElementById('manual-modal-title').textContent = "Save Completed Session";
                 document.getElementById('manual-id').value = '';
+                document.getElementById('manual-type').value = 'session';
                 
+                // Hide manual fields and show read-only duration
                 document.getElementById('manual-date-group').style.display = 'none';
                 document.getElementById('manual-time-group').style.display = 'none';
-                document.getElementById('manual-subject-group').style.display = 'flex';
-                document.getElementById('manual-chapter-group').style.display = 'flex';
                 document.getElementById('auto-duration-display').style.display = 'block';
                 document.getElementById('auto-duration-text').textContent = Utils.formatMs(ms);
+
+                // Re-show relevant subject/notes section
+                document.getElementById('manual-subject-group').style.display = 'block';
+                document.getElementById('manual-chapter-group').style.display = 'block';
+                document.getElementById('manual-notes-group').style.display = 'block';
 
                 const d = new Date(Date.now() - ms);
                 document.getElementById('manual-date').value = Utils.getTodayStr();
                 document.getElementById('manual-start').value = d.toTimeString().substring(0,5);
                 document.getElementById('manual-end').value = new Date().toTimeString().substring(0,5);
                 
-                document.getElementById('manual-subject').value = State.timer.subject;
+                document.getElementById('manual-subject').value = State.timer.subject || (State.subjects[0] || 'Physics');
                 document.getElementById('manual-chapter').value = State.timer.chapter;
                 document.getElementById('manual-notes').value = '';
                 
@@ -1370,8 +1310,9 @@
             discardSession: () => {
                 State.timer = { running: false, start: null, elapsed: 0, subject: State.subjects[0] || 'Physics', chapter: '', updatedAt: Date.now(), updatedBy: deviceId };
                 document.getElementById('focus-subject-select').disabled = false; document.getElementById('focus-chapter-input').disabled = false;
-                document.getElementById('focus-chapter-input').value = ''; document.getElementById('mini-timer').classList.remove('active');
+                document.getElementById('focus-chapter-input').value = ''; 
                 document.getElementById('mini-timer').style.display = 'none';
+                document.getElementById('mini-timer').classList.remove('active');
                 
                 DataLayer.saveLiveState(); FocusTimer.stopLocalIntervalOnly(); FocusTimer.updateSubjectUI(); FocusTimer.renderLoop(); 
                 
@@ -1394,19 +1335,6 @@
                 }
             }
         };
-
-        setInterval(() => {
-            const now = new Date(); let hours = now.getHours(); let ampm = '';
-            const minStr = now.getMinutes().toString().padStart(2, '0');
-            
-            if(State.settings.clockFormat === '12') { ampm = hours >= 12 ? ' PM' : ' AM'; hours = hours % 12; hours = hours ? hours : 12; } 
-            else { hours = hours.toString().padStart(2, '0'); }
-            
-            const txt = `${hours}:${minStr}${ampm}`;
-            DOM.wallClock.textContent = txt;
-            const headerClock = document.getElementById('header-world-clock');
-            if(headerClock) headerClock.textContent = txt;
-        }, 1000);
 
         let libRafId = null;
         window.LibraryTracker = {
@@ -1438,45 +1366,6 @@
                     DataLayer.saveLiveState(); LibraryTracker.startLocalIntervalOnly();
                 }
             },
-            manualLog: () => {
-                document.getElementById('manual-modal-title').textContent = "Log Missed Visit"; 
-                document.getElementById('manual-id').value = "lib_new";
-                
-                document.getElementById('manual-date-group').style.display = 'flex';
-                document.getElementById('manual-time-group').style.display = 'flex';
-                document.getElementById('auto-duration-display').style.display = 'none';
-                
-                document.getElementById('manual-subject-group').style.display = 'none';
-                document.getElementById('manual-chapter-group').style.display = 'none';
-                
-                document.getElementById('manual-date').value = Utils.getTodayStr(); 
-                document.getElementById('btn-discard-session').style.display = 'none'; 
-                document.getElementById('form-manual-session').reset();
-                
-                UI.openModal('manual-session-modal');
-            },
-            editVisit: (id) => {
-                const v = State.library.find(x => x.id === id); if(!v) return;
-                const d = new Date(v.startTime); const e = new Date(v.endTime);
-                
-                document.getElementById('manual-modal-title').textContent = "Edit Library Visit"; 
-                document.getElementById('manual-id').value = "lib_" + v.id;
-                
-                document.getElementById('manual-date-group').style.display = 'flex';
-                document.getElementById('manual-time-group').style.display = 'flex';
-                document.getElementById('auto-duration-display').style.display = 'none';
-                
-                document.getElementById('manual-subject-group').style.display = 'none';
-                document.getElementById('manual-chapter-group').style.display = 'none';
-                
-                document.getElementById('manual-date').value = d.toISOString().split('T')[0]; 
-                document.getElementById('manual-start').value = d.toTimeString().substring(0,5); 
-                document.getElementById('manual-end').value = e.toTimeString().substring(0,5);
-                document.getElementById('manual-notes').value = v.notes || '';
-                
-                document.getElementById('btn-discard-session').style.display = 'none'; 
-                UI.openModal('manual-session-modal');
-            },
             updateUI: () => {
                 const list = document.getElementById('lib-history-list'); list.innerHTML = '';
                 if(!State.library.length) { list.innerHTML = '<div class="text-muted text-sm" style="padding:10px;">No visits recorded.</div>'; return; }
@@ -1486,7 +1375,7 @@
                     if(v.duration > maxMs) maxMs = v.duration;
                     if(i < 15) {
                         const d = new Date(v.startTime);
-                        list.innerHTML += `<div class="list-item" id="lib-row-${v.id}"><div><div style="font-weight:500; font-size:0.9em;">Library Visit</div><div class="text-xs text-muted">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono font-weight:600">${Utils.formatMs(v.duration)}</div><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" onclick="LibraryTracker.editVisit('${v.id}')"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" onclick="UndoSystem.requestDelete('${v.id}', 'library')"><i class="ph ph-trash"></i></button></div></div>`;
+                        list.innerHTML += `<div class="list-item" id="lib-row-${v.id}"><div><div style="font-weight:500; font-size:0.9em;">Library Visit</div><div class="text-xs text-muted">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono font-weight:600">${Utils.formatMs(v.duration)}</div><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" onclick="UI.editLibraryVisit('${v.id}')"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" onclick="UndoSystem.requestDeleteLibrary('${v.id}')"><i class="ph ph-trash"></i></button></div></div>`;
                     }
                 });
                 document.getElementById('lib-stat-total').textContent = Utils.formatHM(weekMs);
@@ -1545,7 +1434,6 @@
                 Pomodoro.settings.short = parseInt(document.getElementById('set-pomo-short').value) || 5; 
                 Pomodoro.settings.long = parseInt(document.getElementById('set-pomo-long').value) || 15; 
                 
-                // Clamp limits
                 Pomodoro.settings.focus = Math.max(1, Math.min(Pomodoro.settings.focus, 120));
                 Pomodoro.settings.short = Math.max(1, Math.min(Pomodoro.settings.short, 30));
                 Pomodoro.settings.long = Math.max(1, Math.min(Pomodoro.settings.long, 60));
@@ -1632,7 +1520,7 @@
                     const d = new Date(s.startTime);
                     const color = ['Physics', 'Chemistry', 'Mathematics', 'English', 'Other'].includes(s.subject) ? `var(--sub-${s.subject.toLowerCase()})` : Utils.getSubjectColor(s.subject);
                     const div = document.createElement('div'); div.className = 'list-item'; div.id = `session-row-${s.id}`;
-                    div.innerHTML = `<div><div style="font-weight:600; font-size:0.95em; display:flex; align-items:center; gap:8px;"><span class="dot" style="background: ${color};"></span>${s.subject} ${s.chapter ? `<span class="text-muted font-normal text-sm">- ${s.chapter}</span>` : ''}</div><div class="text-xs text-muted" style="margin-top:4px;">${d.toLocaleDateString()} at ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${s.notes ? `<div class="text-xs text-muted" style="margin-top:2px; font-style:italic;">"${s.notes}"</div>` : ''}</div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono">${Utils.formatMs(s.duration)}</div><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" onclick="UI.editSession('${s.id}')"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" onclick="UndoSystem.requestDelete('${s.id}', 'sessions')"><i class="ph ph-trash"></i></button></div>`;
+                    div.innerHTML = `<div><div style="font-weight:600; font-size:0.95em; display:flex; align-items:center; gap:8px;"><span class="dot" style="background: ${color};"></span>${s.subject} ${s.chapter ? `<span class="text-muted font-normal text-sm">- ${s.chapter}</span>` : ''}</div><div class="text-xs text-muted" style="margin-top:4px;">${d.toLocaleDateString()} at ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${s.notes ? `<div class="text-xs text-muted" style="margin-top:2px; font-style:italic;">"${s.notes}"</div>` : ''}</div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono">${Utils.formatMs(s.duration)}</div><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" onclick="UI.editSession('${s.id}')"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" onclick="UndoSystem.requestDeleteSession('${s.id}')"><i class="ph ph-trash"></i></button></div>`;
                     frag.appendChild(div);
                 });
 
@@ -1643,7 +1531,6 @@
                 document.getElementById('stat-all-sessions').textContent = filteredCount;
                 document.getElementById('stat-avg-len').textContent = filteredCount ? Utils.formatHM(totalMs / filteredCount) : '0m';
             },
-
             bulkDeleteFiltered: async () => {
                 if(await DialogSystem.show("Bulk Delete", "Delete ALL currently filtered logs? This cannot be undone.", true)) {
                     const searchQ = document.getElementById('filter-search').value.toLowerCase();
@@ -1671,7 +1558,7 @@
             init: () => {
                 if(window.AppInitialized) return; window.AppInitialized = true;
                 
-                document.getElementById('current-date-header').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+                document.getElementById('current-date-header').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
                 
                 const formManual = document.getElementById('form-manual-session');
                 const newFormManual = formManual.cloneNode(true);
@@ -1680,7 +1567,8 @@
                 newFormManual.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     
-                    const idStr = document.getElementById('manual-id').value;
+                    const id = document.getElementById('manual-id').value;
+                    const type = document.getElementById('manual-type').value;
                     
                     const dStr = document.getElementById('manual-date').value; 
                     const startStr = document.getElementById('manual-start').value; 
@@ -1689,19 +1577,18 @@
                     const start = new Date(`${dStr}T${startStr}`).getTime(); 
                     let end = new Date(`${dStr}T${endStr}`).getTime();
                     
-                    if(end < start) end += 86400000; 
+                    if(end < start) end += 86400000; // Over-midnight calc fallback
                     
-                    if (idStr && idStr.startsWith('lib_')) {
-                        const libId = idStr === 'lib_new' ? null : idStr.replace('lib_', '');
-                        await DataLayer.saveLibraryVisit({
-                            id: libId, duration: end - start, startTime: start, endTime: end, notes: document.getElementById('manual-notes').value
-                        });
-                    } else {
+                    if(type === 'session') {
                         await DataLayer.saveSession({
-                            id: idStr ? idStr : null, duration: end - start, startTime: start, endTime: end,
+                            id: id ? id : null, duration: end - start, startTime: start, endTime: end,
                             subject: document.getElementById('manual-subject').value, chapter: document.getElementById('manual-chapter').value, notes: document.getElementById('manual-notes').value
                         });
-                        if(!idStr) FocusTimer.discardSession(); 
+                        if(!id) FocusTimer.discardSession(); 
+                    } else if(type === 'library') {
+                        await DataLayer.saveLibraryVisit({
+                            id: id ? id : null, duration: end - start, startTime: start, endTime: end
+                        });
                     }
                     
                     UI.closeModal('manual-session-modal'); e.target.reset(); document.getElementById('btn-discard-session').style.display = 'none';
@@ -1717,7 +1604,6 @@
                 }
 
                 UI.initDragDrop(); UI.initMiniTimerDrag();
-                MidnightMonitor.init();
                 
                 if (!window.onlineListenerAdded) {
                     window.addEventListener('online', () => { document.getElementById('global-sync-status').innerHTML = '<span class="sync-dot"></span> Synced'; });
@@ -1734,6 +1620,11 @@
                         mt.style.top = Math.max(0, Math.min(rect.top, window.innerHeight - rect.height)) + 'px';
                     }
                 });
+                
+                // Initialize text values for timers correctly based on state
+                if(!State.timer.running && State.timer.elapsed === 0) {
+                     document.querySelectorAll('#focus-btn-start, #dash-btn-start, #fs-btn-start').forEach(e => { e.innerHTML = '<i class="ph-fill ph-play"></i> Start'; });
+                }
             },
 
             renderSubjectDropdowns: () => {
@@ -1801,6 +1692,13 @@
                 mt.onmousedown = startDrag; mt.ontouchstart = startDrag;
                 mt.onclick = (e) => { if (isDragging) { e.preventDefault(); e.stopPropagation(); return; } UI.switchView('focus'); };
                 State.settings.floatingTimerMode === 'disabled' ? mt.classList.remove('draggable-enabled') : mt.classList.add('draggable-enabled');
+                
+                // Set initial visibility
+                if(State.timer.running || State.timer.elapsed > 0) {
+                    if (UI.currentView !== 'focus') mt.style.display = 'flex';
+                } else {
+                    mt.style.display = 'none';
+                }
             },
 
             switchView: (viewId) => {
@@ -1810,33 +1708,34 @@
                 UI.currentView = viewId;
                 const titles = { 'dashboard':'Dashboard', 'focus':'Focus Mode', 'pomodoro':'Pomodoro', 'library':'Library Tracker', 'stats':'Analytics' };
                 document.getElementById('view-title').textContent = titles[viewId] || 'Redrop Prevention';
-                
-                const mt = document.getElementById('mini-timer');
-                if(viewId === 'focus') {
-                    mt.style.display = 'none';
-                } else if(State.timer.running || State.timer.elapsed > 0) {
-                    mt.style.display = 'flex';
-                } else {
-                    mt.style.display = 'none';
-                }
+                if(viewId === 'focus') document.getElementById('mini-timer').style.display = 'none'; else if(State.timer.running || State.timer.elapsed > 0) document.getElementById('mini-timer').style.display = 'flex';
             },
 
-            openModal: (id, isManualAddition = false) => {
+            openModal: (id, isManualAddition = false, isLibrary = false) => {
                 if(id === 'manual-session-modal') {
                     if (isManualAddition) {
-                        document.getElementById('manual-modal-title').textContent = "Log Missed Session";
+                        document.getElementById('manual-modal-title').textContent = isLibrary ? "Log Library Visit" : "Log Missed Session";
                         document.getElementById('manual-id').value = '';
+                        document.getElementById('manual-type').value = isLibrary ? 'library' : 'session';
                         document.getElementById('manual-date').value = Utils.getTodayStr();
                         
                         document.getElementById('manual-date-group').style.display = 'flex';
                         document.getElementById('manual-time-group').style.display = 'flex';
+                        
+                        if(isLibrary) {
+                            document.getElementById('manual-subject-group').style.display = 'none';
+                            document.getElementById('manual-chapter-group').style.display = 'none';
+                            document.getElementById('manual-notes-group').style.display = 'none';
+                        } else {
+                            document.getElementById('manual-subject-group').style.display = 'block';
+                            document.getElementById('manual-chapter-group').style.display = 'block';
+                            document.getElementById('manual-notes-group').style.display = 'block';
+                        }
+
                         document.getElementById('auto-duration-display').style.display = 'none';
-                        
-                        document.getElementById('manual-subject-group').style.display = 'flex';
-                        document.getElementById('manual-chapter-group').style.display = 'flex';
-                        
                         document.getElementById('btn-discard-session').style.display = 'none'; 
                         document.getElementById('form-manual-session').reset();
+                        document.getElementById('manual-date').value = Utils.getTodayStr(); // Reset clears inputs
                     }
                 }
                 document.getElementById(id).classList.add('active');
@@ -1929,16 +1828,35 @@
             editSession: (id) => {
                 const s = State.sessions.find(x => x.id === id); if(!s) return;
                 const d = new Date(s.startTime); const e = new Date(s.endTime);
-                document.getElementById('manual-modal-title').textContent = "Edit Session"; document.getElementById('manual-id').value = s.id;
+                document.getElementById('manual-modal-title').textContent = "Edit Session"; document.getElementById('manual-id').value = s.id; document.getElementById('manual-type').value = 'session';
                 document.getElementById('manual-date').value = d.toISOString().split('T')[0]; document.getElementById('manual-start').value = d.toTimeString().substring(0,5); document.getElementById('manual-end').value = e.toTimeString().substring(0,5);
                 
-                // Show manual fields since we are editing specifically
                 document.getElementById('manual-date-group').style.display = 'flex';
                 document.getElementById('manual-time-group').style.display = 'flex';
                 document.getElementById('auto-duration-display').style.display = 'none';
 
+                document.getElementById('manual-subject-group').style.display = 'block';
+                document.getElementById('manual-chapter-group').style.display = 'block';
+                document.getElementById('manual-notes-group').style.display = 'block';
+
                 const subSel = document.getElementById('manual-subject'); if(!Array.from(subSel.options).some(o => o.value === s.subject)) subSel.add(new Option(s.subject, s.subject)); subSel.value = s.subject;
                 document.getElementById('manual-chapter').value = s.chapter || ''; document.getElementById('manual-notes').value = s.notes || '';
+                document.getElementById('btn-discard-session').style.display = 'none'; UI.openModal('manual-session-modal');
+            },
+            editLibraryVisit: (id) => {
+                const s = State.library.find(x => x.id === id); if(!s) return;
+                const d = new Date(s.startTime); const e = new Date(s.endTime);
+                document.getElementById('manual-modal-title').textContent = "Edit Library Visit"; document.getElementById('manual-id').value = s.id; document.getElementById('manual-type').value = 'library';
+                document.getElementById('manual-date').value = d.toISOString().split('T')[0]; document.getElementById('manual-start').value = d.toTimeString().substring(0,5); document.getElementById('manual-end').value = e.toTimeString().substring(0,5);
+                
+                document.getElementById('manual-date-group').style.display = 'flex';
+                document.getElementById('manual-time-group').style.display = 'flex';
+                document.getElementById('auto-duration-display').style.display = 'none';
+
+                document.getElementById('manual-subject-group').style.display = 'none';
+                document.getElementById('manual-chapter-group').style.display = 'none';
+                document.getElementById('manual-notes-group').style.display = 'none';
+
                 document.getElementById('btn-discard-session').style.display = 'none'; UI.openModal('manual-session-modal');
             },
 
@@ -1975,7 +1893,7 @@
                     const confirmLog = await DialogSystem.show("Active Session", "You have an active session running. Logging out will stop tracking. Proceed?", true);
                     if(!confirmLog) return;
                 }
-                if(State.timer.running) await FocusTimer.stop(); 
+                if(State.timer.running) await FocusTimer.stop(); // Safe guard auto stop
                 DataLayer.cleanup(); await signOut(auth); window.location.reload(); 
             } 
         };
@@ -2011,43 +1929,27 @@
                 const overlay = document.getElementById('auth-overlay');
                 if (user) {
                     State.user = user;
-                    document.getElementById('auth-loading').style.display = 'flex'; 
-                    document.getElementById('auth-login').style.display = 'none';
-                    document.getElementById('auth-error').style.display = 'none';
+                    document.getElementById('auth-loading').style.display = 'flex'; document.getElementById('auth-login').style.display = 'none';
                     
                     const photoHTML = user.photoURL ? `<img src="${user.photoURL}" alt="Profile" onerror="this.style.display='none'">` : '<i class="ph ph-user"></i>';
                     document.getElementById('top-user-photo').innerHTML = photoHTML; document.getElementById('settings-avatar').innerHTML = photoHTML;
                     document.getElementById('settings-name').textContent = user.displayName || 'Anonymous Student'; document.getElementById('settings-email').textContent = user.email || 'Workspace Bound';
 
                     try {
-                        const userRef = doc(db, DataLayer.getPath('profile'), 'data'); 
-                        const snap = await getDoc(userRef);
-                        
-                        if(!snap.exists()) {
-                            await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true});
-                        }
+                        const userRef = doc(db, DataLayer.getPath('profile'), 'data'); const snap = await getDoc(userRef);
+                        if(!snap.exists()) await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true});
                         
                         if(!isAppInitialized) {
-                            DataLayer.initRealtimeSync(); 
-                            UI.init();
-                            RecoverySystem.checkPending();
+                            DataLayer.initRealtimeSync(); FocusTimer.updateSubjectUI(); FocusTimer.renderLoop(); UI.init();
                             isAppInitialized = true;
                         }
 
-                        setTimeout(() => { 
-                            overlay.style.opacity = '0'; 
-                            setTimeout(() => { 
-                                overlay.style.display = 'none'; 
-                                document.getElementById('app-root').style.opacity = '1'; 
-                            }, 500); 
-                        }, 500);
-                        
+                        setTimeout(() => { overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; document.getElementById('app-root').style.opacity = '1'; }, 500); }, 500);
                     } catch (error) { 
                         console.error("Firestore Init Error:", error);
-                        document.getElementById('auth-loading').style.display = 'none'; 
-                        document.getElementById('auth-login').style.display = 'flex'; 
-                        document.getElementById('auth-error').innerHTML = `Database Error: Missing or insufficient permissions.<br>Please check connection or rules.`; 
-                        document.getElementById('auth-error').style.display = 'block'; 
+                        document.getElementById('auth-loading').style.display = 'none'; document.getElementById('auth-login').style.display = 'flex'; 
+                        document.getElementById('auth-error').innerHTML = `Database Error: ${error.message || error.code || 'Unknown error'}<br>Please check connection or rules.`; 
+                        document.getElementById('auth-error').style.display = 'block'; await signOut(auth); 
                     }
                 } else {
                     State.user = null; DataLayer.cleanup();

@@ -818,8 +818,10 @@
 
         const deviceId = Math.random().toString(36).substring(2, 15);
         
-        // Strict Path sanitization for compliant multi-tenant boundaries
+        // Use rawAppId for Firestore to match existing rules
         const rawAppId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        
+        // Use safeAppId ONLY for Realtime Database presence which breaks on dots/special characters
         const safeAppId = rawAppId.replace(/[.#$\[\]\/]/g, '_'); 
 
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
@@ -943,8 +945,8 @@
 
         window.DataLayer = {
             unsubs: [],
-            // MANDATORY PATH FORMAT for Canvas apps
-            getPath: (col) => `artifacts/${safeAppId}/users/${State.user.uid}/${col}`,
+            // Reverted path to fix permission errors
+            getPath: (col) => `artifacts/${rawAppId}/users/${State.user.uid}/${col}`,
             
             initRealtimeSync: () => {
                 if (DataLayer.unsubs.length > 0) DataLayer.cleanup(); 
@@ -1008,6 +1010,7 @@
                 const uid = State.user.uid;
                 
                 try {
+                    // Safe App Id only needed for RTDB paths
                     const myConnectionsRef = rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${uid}/${deviceId}`);
                     const connectedRef = rtdbRef(rtdb, '.info/connected');
                     
@@ -1171,7 +1174,6 @@
                     const now = Date.now();
                     const todayStart = Utils.getStartOfDay(now);
 
-                    // Auto pause and flag sessions that cross midnight
                     if (State.timer.running && State.timer.start < todayStart) {
                         FocusTimer.pause();
                         RecoverySystem.triggerRecovery('focus', State.timer);
@@ -1182,7 +1184,7 @@
                         DataLayer.saveLiveState();
                         RecoverySystem.triggerRecovery('library', State.libSession);
                     }
-                }, 60000); // Check every minute
+                }, 60000); 
             }
         };
 
@@ -1372,7 +1374,6 @@
             }
         };
 
-        // Universal real-time clocks update loop
         setInterval(() => {
             const now = new Date(); let hours = now.getHours(); let ampm = '';
             const minStr = now.getMinutes().toString().padStart(2, '0');

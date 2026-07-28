@@ -138,11 +138,12 @@
         .input-group label { display: block; margin-bottom: 8px; font-size: 0.85em; color: var(--text-secondary); font-weight: 500; }
         .input-control {
             width: 100%; background: var(--bg-surface); border: 1px solid var(--border-subtle);
-            color: var(--text-main); padding: 12px 16px; border-radius: var(--radius-md);
-            transition: var(--transition-fast);
+            color: var(--text-main); padding: 10px 16px; border-radius: var(--radius-md);
+            transition: var(--transition-fast); box-sizing: border-box; min-height: 42px;
         }
         .input-control:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-glow); background: var(--bg-elevated); }
         .input-control:disabled { opacity: 0.6; cursor: not-allowed; }
+        textarea.input-control { min-height: auto; }
         
         select.input-control { 
             appearance: none; 
@@ -317,7 +318,7 @@
         .progress-bar-fill { height: 100%; background: var(--accent-primary); width: 0%; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); border-radius: var(--radius-full);}
         .progress-bar-fill.success { background: var(--success); }
 
-        .heatmap-wrapper { overflow-x: auto; padding: 12px 8px; }
+        .heatmap-wrapper { overflow-x: auto; padding: 32px 8px 12px 8px; margin-top: -24px; }
         .heatmap-grid { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; gap: 4px; }
         .heatmap-cell { width: 12px; height: 12px; border-radius: 2px; background: var(--bg-elevated); transition: 0.2s; position: relative; }
         .heatmap-cell:hover { transform: scale(1.2); z-index: 2; border: 1px solid var(--text-main); }
@@ -502,18 +503,18 @@
                                 <span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Consistency</span>
                                 <i class="ph-fill ph-fire" style="color: var(--warning); font-size: 1.2em;"></i>
                             </div>
-                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center;">
+                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 4px;">
                                 <div style="font-size: clamp(2.5rem, 4vw, 3rem); font-weight: 700; color: var(--warning); line-height: 1;" id="dash-streak-current">0</div>
-                                <div class="text-sm font-medium">Day Streak</div>
-                                <div class="text-xs text-muted mt-2">Best: <span id="dash-streak-best">0</span></div>
+                                <div class="text-sm font-medium" style="margin-top: 4px;">Day Streak</div>
+                                <div class="text-xs text-muted">Best: <span id="dash-streak-best">0</span></div>
                             </div>
                         </div>
 
-                        <div class="card d-col-6 d-col-lg-3 draggable-widget" id="wid-lib" draggable="true">
+                        <div class="card d-col-6 d-col-lg-3 draggable-widget" id="wid-lib" draggable="true" onclick="if(!event.target.closest('.drag-handle')) UI.switchView('library')" style="cursor: pointer; transition: transform 0.2s;">
                             <div class="card-header"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Library</span></div>
-                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 8px;">
-                                <i class="ph-fill ph-books" id="dash-lib-icon" style="font-size: 2rem; color: var(--text-tertiary); transition: 0.3s;"></i>
-                                <div class="font-mono font-weight: 600" id="dash-lib-timer" style="font-size: 1.2rem;">00:00:00</div>
+                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 4px;">
+                                <i class="ph-fill ph-books" id="dash-lib-icon" style="font-size: 2.2rem; color: var(--text-tertiary); transition: 0.3s; margin-bottom: 4px;"></i>
+                                <div class="font-mono" style="font-weight: 600; font-size: 1.2rem; line-height: 1;" id="dash-lib-timer">00:00:00</div>
                                 <div class="text-xs text-muted" id="dash-lib-status">Clocked Out</div>
                             </div>
                         </div>
@@ -1304,10 +1305,15 @@
                 cancelAnimationFrame(focusRafId);
                 clearInterval(FocusTimer.titleInterval); FocusTimer.titleInterval = null; document.title = "Redrop Prevention";
                 
-                document.getElementById('focus-meta').textContent = 'PAUSED'; document.getElementById('dash-timer-sub').textContent = 'PAUSED';
+                const isPaused = State.timer.elapsed > 0;
+                document.getElementById('focus-meta').textContent = isPaused ? 'PAUSED' : 'READY'; 
+                document.getElementById('dash-timer-sub').textContent = isPaused ? 'PAUSED' : 'READY TO FOCUS';
                 document.getElementById('mini-timer-icon').className = 'ph-fill ph-play';
                 
-                document.querySelectorAll('#focus-btn-start, #dash-btn-start, #fs-btn-start').forEach(e => { e.style.display = 'inline-flex'; e.innerHTML = '<i class="ph-fill ph-play"></i> Resume'; });
+                document.querySelectorAll('#focus-btn-start, #dash-btn-start, #fs-btn-start').forEach(e => { 
+                    e.style.display = 'inline-flex'; 
+                    e.innerHTML = isPaused ? '<i class="ph-fill ph-play"></i> Resume' : '<i class="ph-fill ph-play"></i> Start'; 
+                });
                 document.querySelectorAll('#focus-btn-pause, #dash-btn-pause, #fs-btn-pause').forEach(e => e.style.display = 'none');
                 
                 FocusTimer.renderLoop(); WakeLockManager.update();
@@ -1362,9 +1368,10 @@
             },
 
             discardSession: () => {
-                State.timer = { running: false, start: null, elapsed: 0, subject: State.subjects[0] || '', chapter: '', updatedAt: Date.now(), updatedBy: deviceId };
+                State.timer = { running: false, start: null, elapsed: 0, subject: State.subjects[0] || 'Physics', chapter: '', updatedAt: Date.now(), updatedBy: deviceId };
                 document.getElementById('focus-subject-select').disabled = false; document.getElementById('focus-chapter-input').disabled = false;
                 document.getElementById('focus-chapter-input').value = ''; document.getElementById('mini-timer').classList.remove('active');
+                document.getElementById('mini-timer').style.display = 'none';
                 
                 DataLayer.saveLiveState(); FocusTimer.stopLocalIntervalOnly(); FocusTimer.updateSubjectUI(); FocusTimer.renderLoop(); 
                 
@@ -1803,7 +1810,15 @@
                 UI.currentView = viewId;
                 const titles = { 'dashboard':'Dashboard', 'focus':'Focus Mode', 'pomodoro':'Pomodoro', 'library':'Library Tracker', 'stats':'Analytics' };
                 document.getElementById('view-title').textContent = titles[viewId] || 'Redrop Prevention';
-                if(viewId === 'focus') document.getElementById('mini-timer').style.display = 'none'; else if(State.timer.running || State.timer.elapsed > 0) document.getElementById('mini-timer').style.display = 'flex';
+                
+                const mt = document.getElementById('mini-timer');
+                if(viewId === 'focus') {
+                    mt.style.display = 'none';
+                } else if(State.timer.running || State.timer.elapsed > 0) {
+                    mt.style.display = 'flex';
+                } else {
+                    mt.style.display = 'none';
+                }
             },
 
             openModal: (id, isManualAddition = false) => {

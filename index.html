@@ -816,14 +816,10 @@
         import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot, deleteDoc, initializeFirestore, persistentLocalCache, serverTimestamp, writeBatch, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getDatabase, ref as rtdbRef, onValue, onDisconnect, set as rtdbSet, serverTimestamp as rtdbServerTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+        // Generate consistent device tracking ID
         const deviceId = Math.random().toString(36).substring(2, 15);
         
-        // Use rawAppId for Firestore to match existing rules
-        const rawAppId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        
-        // Use safeAppId ONLY for Realtime Database presence which breaks on dots/special characters
-        const safeAppId = rawAppId.replace(/[.#$\[\]\/]/g, '_'); 
-
+        // Use user's Firebase config fallback seamlessly
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
             apiKey: "AIzaSyASAQ-W3ksfTfYb_OjQj4gW0M9kXiz981A",
             authDomain: "redropprevention.firebaseapp.com",
@@ -837,7 +833,7 @@
         const db = initializeFirestore(app, { localCache: persistentLocalCache() });
         const rtdb = getDatabase(app);
 
-        // Core App State
+        // Core App State Singleton
         window.State = {
             user: null,
             settings: { dailyGoal: 6, clockFormat: '12', floatingTimerMode: 'always', dashboardLayout: [] },
@@ -847,6 +843,7 @@
             libSession: { active: false, start: null, updatedAt: 0, updatedBy: '' }
         };
 
+        // Cache DOM elements globally once
         const DOM = {
             dashTimerDisp: document.getElementById('dash-timer-display'),
             focusTimerDisp: document.getElementById('focus-timer-display'),
@@ -889,11 +886,12 @@
                 try { 
                     WakeLockManager.lock = await navigator.wakeLock.request('screen'); 
                     WakeLockManager.lock.addEventListener('release', () => {
+                        // Re-acquire if visibility triggers standard cleanup improperly
                         if(WakeLockManager.shouldBeLocked() && document.visibilityState === 'visible') {
                             setTimeout(() => WakeLockManager.request(), 200);
                         }
                     });
-                } catch (e) { console.debug("WakeLock denied"); }
+                } catch (e) { console.debug("WakeLock denied (likely battery saver or policies)."); }
             },
             release: async () => {
                 if (WakeLockManager.lock !== null && !WakeLockManager.shouldBeLocked()) {
@@ -945,8 +943,14 @@
 
         window.DataLayer = {
             unsubs: [],
-            // Reverted path to fix permission errors
-            getPath: (col) => `artifacts/${rawAppId}/users/${State.user.uid}/${col}`,
+            
+            // Smart Pathing: Guarantees your original Firebase security rules (`users/UID/...`) work on your GitHub pages deployment,
+            // while keeping the app functional if previewed here.
+            getPath: (col) => {
+                const isImmersive = typeof __app_id !== 'undefined';
+                const basePath = isImmersive ? `artifacts/${__app_id}/users` : 'users';
+                return `${basePath}/${State.user.uid}/${col}`;
+            },
             
             initRealtimeSync: () => {
                 if (DataLayer.unsubs.length > 0) DataLayer.cleanup(); 
@@ -964,7 +968,7 @@
                     UI.renderSubjectDropdowns();
                 }));
 
-                // Settings
+                // Settings & Layout
                 DataLayer.unsubs.push(onSnapshot(doc(db, DataLayer.getPath('settings'), 'prefs'), (docSnap) => {
                     if(docSnap.exists()) {
                         State.settings = { ...State.settings, ...docSnap.data() };
@@ -974,7 +978,7 @@
                     }
                 }));
 
-                // Live Sync
+                // Secure Magic Sync Timer
                 DataLayer.unsubs.push(onSnapshot(doc(db, DataLayer.getPath('settings'), 'liveState'), (docSnap) => {
                     if(docSnap.exists()) {
                         const liveData = docSnap.data();
@@ -992,11 +996,13 @@
                     }
                 }));
 
-                // History
+                // Sessions History 
                 DataLayer.unsubs.push(onSnapshot(query(collection(db, DataLayer.getPath('sessions'))), (snap) => {
                     State.sessions = snap.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => b.startTime - a.startTime);
                     UI.updateDashboard(); AnalyticsSystem.debouncedRender();
                 }));
+
+                // Library History
                 DataLayer.unsubs.push(onSnapshot(query(collection(db, DataLayer.getPath('library'))), (snap) => {
                     State.library = snap.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => b.startTime - a.startTime);
                     LibraryTracker.updateUI();
@@ -1010,8 +1016,12 @@
                 const uid = State.user.uid;
                 
                 try {
-                    // Safe App Id only needed for RTDB paths
-                    const myConnectionsRef = rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${uid}/${deviceId}`);
+                    const isImmersive = typeof __app_id !== 'undefined';
+                    const presencePath = isImmersive 
+                        ? `artifacts/${__app_id.replace(/[.#$\[\]\/]/g, '_')}/presence` 
+                        : 'presence';
+                        
+                    const myConnectionsRef = rtdbRef(rtdb, `${presencePath}/${uid}/${deviceId}`);
                     const connectedRef = rtdbRef(rtdb, '.info/connected');
                     
                     onValue(connectedRef, (snap) => {
@@ -1025,7 +1035,7 @@
                         }
                     });
 
-                    const presenceRef = rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${uid}`);
+                    const presenceRef = rtdbRef(rtdb, `${presencePath}/${uid}`);
                     onValue(presenceRef, (snap) => {
                         const active = [];
                         snap.forEach(childSnap => { 
@@ -1043,7 +1053,11 @@
             cleanup: () => {
                 DataLayer.unsubs.forEach(unsub => unsub());
                 DataLayer.unsubs = [];
-                if(State.user) rtdbSet(rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${State.user.uid}/${deviceId}`), null).catch(()=>{});
+                if(State.user) {
+                    const isImmersive = typeof __app_id !== 'undefined';
+                    const presencePath = isImmersive ? `artifacts/${__app_id.replace(/[.#$\[\]\/]/g, '_')}/presence` : 'presence';
+                    rtdbSet(rtdbRef(rtdb, `${presencePath}/${State.user.uid}/${deviceId}`), null).catch(()=>{});
+                }
             },
 
             saveLiveState: () => {
@@ -1061,6 +1075,7 @@
                 } catch(e) { console.error("Save Session Error", e); }
             },
             deleteSession: async (id) => { await deleteDoc(doc(db, DataLayer.getPath('sessions'), id)); },
+            saveSettings: async (settings) => { await setDoc(doc(db, DataLayer.getPath('settings'), 'prefs'), settings, {merge:true}); },
             
             saveLibraryVisit: async (visitObj) => {
                 try {
@@ -1071,7 +1086,6 @@
             },
             deleteLibraryVisit: async (id) => { await deleteDoc(doc(db, DataLayer.getPath('library'), id)); },
 
-            saveSettings: async (settings) => { await setDoc(doc(db, DataLayer.getPath('settings'), 'prefs'), settings, {merge:true}); },
             saveSubjects: async (subjects) => {
                 State.subjects = subjects;
                 await setDoc(doc(db, DataLayer.getPath('profile'), 'data'), { subjects }, {merge:true});
@@ -1512,12 +1526,22 @@
                 if(Pomodoro.state.mode === 'focus') { if(Pomodoro.state.cycle % 4 === 0) Pomodoro.setMode('long'); else Pomodoro.setMode('short'); } 
                 else { if(Pomodoro.state.mode === 'long') Pomodoro.state.cycle = 1; else Pomodoro.state.cycle++; Pomodoro.setMode('focus'); }
             },
-            reset: () => { Pomodoro.setMode(Pomodoro.state.mode); if(!Pomodoro.state.running) Pomodoro.updateUI(); },
-            skip: () => { if(Pomodoro.state.running) Pomodoro.complete(); },
+            reset: () => { 
+                Pomodoro.setMode(Pomodoro.state.mode); 
+                if(!Pomodoro.state.running) Pomodoro.updateUI(); 
+            },
+            skip: () => {
+                if(Pomodoro.state.running) Pomodoro.complete();
+            },
             saveSettings: () => { 
-                Pomodoro.settings.focus = Math.max(1, Math.min(parseInt(document.getElementById('set-pomo-focus').value) || 25, 120)); 
-                Pomodoro.settings.short = Math.max(1, Math.min(parseInt(document.getElementById('set-pomo-short').value) || 5, 30)); 
-                Pomodoro.settings.long = Math.max(1, Math.min(parseInt(document.getElementById('set-pomo-long').value) || 15, 60)); 
+                Pomodoro.settings.focus = parseInt(document.getElementById('set-pomo-focus').value) || 25; 
+                Pomodoro.settings.short = parseInt(document.getElementById('set-pomo-short').value) || 5; 
+                Pomodoro.settings.long = parseInt(document.getElementById('set-pomo-long').value) || 15; 
+                
+                // Clamp limits
+                Pomodoro.settings.focus = Math.max(1, Math.min(Pomodoro.settings.focus, 120));
+                Pomodoro.settings.short = Math.max(1, Math.min(Pomodoro.settings.short, 30));
+                Pomodoro.settings.long = Math.max(1, Math.min(Pomodoro.settings.long, 60));
                 Pomodoro.reset(); 
             }
         };
@@ -1577,7 +1601,9 @@
             debouncedRenderTimeout: null,
             debouncedRender: () => {
                 clearTimeout(AnalyticsSystem.debouncedRenderTimeout);
-                AnalyticsSystem.debouncedRenderTimeout = setTimeout(() => { AnalyticsSystem.renderStats(); }, 300);
+                AnalyticsSystem.debouncedRenderTimeout = setTimeout(() => {
+                    AnalyticsSystem.renderStats();
+                }, 300);
             },
             renderStats: () => {
                 const list = document.getElementById('stat-full-history');
@@ -1648,12 +1674,14 @@
                     e.preventDefault();
                     
                     const idStr = document.getElementById('manual-id').value;
+                    
                     const dStr = document.getElementById('manual-date').value; 
                     const startStr = document.getElementById('manual-start').value; 
                     const endStr = document.getElementById('manual-end').value;
                     
                     const start = new Date(`${dStr}T${startStr}`).getTime(); 
                     let end = new Date(`${dStr}T${endStr}`).getTime();
+                    
                     if(end < start) end += 86400000; 
                     
                     if (idStr && idStr.startsWith('lib_')) {
@@ -1723,10 +1751,12 @@
             initMiniTimerDrag: () => {
                 const mt = document.getElementById('mini-timer');
                 let isDragging = false, startX, startY, initialX, initialY, holdTimer = null;
+
                 const savedPos = localStorage.getItem('miniTimerPos');
                 if (savedPos && State.settings.floatingTimerMode !== 'disabled') {
                     try { const p = JSON.parse(savedPos); mt.style.left = p.left; mt.style.top = p.top; mt.style.bottom = 'auto'; mt.style.right = 'auto'; } catch(e){}
                 }
+
                 const clamp = (val, min, max) => Math.max(min, Math.min(val, max));
 
                 const startDrag = (e) => {
@@ -1785,9 +1815,10 @@
                         
                         document.getElementById('manual-date-group').style.display = 'flex';
                         document.getElementById('manual-time-group').style.display = 'flex';
+                        document.getElementById('auto-duration-display').style.display = 'none';
+                        
                         document.getElementById('manual-subject-group').style.display = 'flex';
                         document.getElementById('manual-chapter-group').style.display = 'flex';
-                        document.getElementById('auto-duration-display').style.display = 'none';
                         
                         document.getElementById('btn-discard-session').style.display = 'none'; 
                         document.getElementById('form-manual-session').reset();
@@ -1886,10 +1917,9 @@
                 document.getElementById('manual-modal-title').textContent = "Edit Session"; document.getElementById('manual-id').value = s.id;
                 document.getElementById('manual-date').value = d.toISOString().split('T')[0]; document.getElementById('manual-start').value = d.toTimeString().substring(0,5); document.getElementById('manual-end').value = e.toTimeString().substring(0,5);
                 
+                // Show manual fields since we are editing specifically
                 document.getElementById('manual-date-group').style.display = 'flex';
                 document.getElementById('manual-time-group').style.display = 'flex';
-                document.getElementById('manual-subject-group').style.display = 'flex';
-                document.getElementById('manual-chapter-group').style.display = 'flex';
                 document.getElementById('auto-duration-display').style.display = 'none';
 
                 const subSel = document.getElementById('manual-subject'); if(!Array.from(subSel.options).some(o => o.value === s.subject)) subSel.add(new Option(s.subject, s.subject)); subSel.value = s.subject;
@@ -1923,13 +1953,14 @@
 
         document.querySelectorAll('.nav-item').forEach(el => { el.addEventListener('click', (e) => { e.preventDefault(); UI.switchView(e.currentTarget.dataset.view); }); });
 
+        window.DataLayer = DataLayer; window.SettingsSystem = SettingsSystem; 
         window.AuthSystem = { 
             logout: async () => { 
                 if (State.timer.running || State.libSession.active) {
                     const confirmLog = await DialogSystem.show("Active Session", "You have an active session running. Logging out will stop tracking. Proceed?", true);
                     if(!confirmLog) return;
                 }
-                if(State.timer.running) await FocusTimer.stop();
+                if(State.timer.running) await FocusTimer.stop(); 
                 DataLayer.cleanup(); await signOut(auth); window.location.reload(); 
             } 
         };
@@ -1965,15 +1996,21 @@
                 const overlay = document.getElementById('auth-overlay');
                 if (user) {
                     State.user = user;
-                    document.getElementById('auth-loading').style.display = 'flex'; document.getElementById('auth-login').style.display = 'none';
+                    document.getElementById('auth-loading').style.display = 'flex'; 
+                    document.getElementById('auth-login').style.display = 'none';
+                    document.getElementById('auth-error').style.display = 'none';
                     
                     const photoHTML = user.photoURL ? `<img src="${user.photoURL}" alt="Profile" onerror="this.style.display='none'">` : '<i class="ph ph-user"></i>';
                     document.getElementById('top-user-photo').innerHTML = photoHTML; document.getElementById('settings-avatar').innerHTML = photoHTML;
                     document.getElementById('settings-name').textContent = user.displayName || 'Anonymous Student'; document.getElementById('settings-email').textContent = user.email || 'Workspace Bound';
 
                     try {
-                        const userRef = doc(db, DataLayer.getPath('profile'), 'data'); const snap = await getDoc(userRef);
-                        if(!snap.exists()) await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true});
+                        const userRef = doc(db, DataLayer.getPath('profile'), 'data'); 
+                        const snap = await getDoc(userRef);
+                        
+                        if(!snap.exists()) {
+                            await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true});
+                        }
                         
                         if(!isAppInitialized) {
                             DataLayer.initRealtimeSync(); 
@@ -1982,12 +2019,20 @@
                             isAppInitialized = true;
                         }
 
-                        setTimeout(() => { overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; document.getElementById('app-root').style.opacity = '1'; }, 500); }, 500);
+                        setTimeout(() => { 
+                            overlay.style.opacity = '0'; 
+                            setTimeout(() => { 
+                                overlay.style.display = 'none'; 
+                                document.getElementById('app-root').style.opacity = '1'; 
+                            }, 500); 
+                        }, 500);
+                        
                     } catch (error) { 
                         console.error("Firestore Init Error:", error);
-                        document.getElementById('auth-loading').style.display = 'none'; document.getElementById('auth-login').style.display = 'flex'; 
-                        document.getElementById('auth-error').innerHTML = `Database Error: ${error.message || error.code || 'Unknown error'}<br>Please check connection or rules.`; 
-                        document.getElementById('auth-error').style.display = 'block';
+                        document.getElementById('auth-loading').style.display = 'none'; 
+                        document.getElementById('auth-login').style.display = 'flex'; 
+                        document.getElementById('auth-error').innerHTML = `Database Error: Missing or insufficient permissions.<br>Please check connection or rules.`; 
+                        document.getElementById('auth-error').style.display = 'block'; 
                     }
                 } else {
                     State.user = null; DataLayer.cleanup();

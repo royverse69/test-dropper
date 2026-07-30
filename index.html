@@ -833,23 +833,64 @@
         
         const Utils = {
             syncTime: async () => {
-                try {
-                    const res = await fetch('https://timeapi.io/api/Time/current/zone?timeZone=Asia/Kolkata');
-                    const data = await res.json();
-                    if(data && data.dateTime) {
-                        serverTimeOffset = new Date(data.dateTime).getTime() - Date.now();
-                        console.debug("Time sync successful. Offset:", serverTimeOffset);
+                const fetchTimeFromAPI = async (url, timeKey) => {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout
+                    try {
+                        const res = await fetch(url, { 
+                            signal: controller.signal, 
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        clearTimeout(timeoutId);
+                        
+                        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+                        const data = await res.json();
+                        
+                        if (data && data[timeKey]) {
+                            const serverTime = new Date(data[timeKey]).getTime();
+                            if (!isNaN(serverTime)) return serverTime; // Successfully parsed valid date
+                            throw new Error(`Invalid date format received from ${url}`);
+                        }
+                        throw new Error(`Missing ${timeKey} field in response.`);
+                    } finally {
+                        clearTimeout(timeoutId);
                     }
-                } catch(e) { console.debug("Time sync failed, using local time"); }
+                };
+
+                try {
+                    // Try Primary API (timeapi.io)
+                    const serverTime = await fetchTimeFromAPI('https://timeapi.io/api/Time/current/zone?timeZone=Asia/Kolkata', 'dateTime');
+                    serverTimeOffset = serverTime - Date.now();
+                    console.debug("Time sync successful (Primary API). Offset:", serverTimeOffset);
+                } catch(e1) {
+                    console.warn("Primary time sync failed:", e1.message);
+                    
+                    try {
+                        // Try Fallback API (worldtimeapi.org)
+                        const serverTime = await fetchTimeFromAPI('https://worldtimeapi.org/api/timezone/Asia/Kolkata', 'datetime');
+                        serverTimeOffset = serverTime - Date.now();
+                        console.debug("Time sync successful (Fallback API). Offset:", serverTimeOffset);
+                    } catch(e2) {
+                        console.warn("Fallback time sync failed:", e2.message);
+                        
+                        // Fail gracefully: force offset to 0 so we don't break the UI clocks with NaNs.
+                        serverTimeOffset = 0; 
+                        console.debug("Using local system time. Offset forced to:", serverTimeOffset);
+                    }
+                }
             },
+            
             now: () => Date.now() + serverTimeOffset,
             
             formatMs: (ms) => {
-                let s = Math.floor(Math.max(0, ms) / 1000); let h = Math.floor(s / 3600); let m = Math.floor((s % 3600) / 60); let secs = s % 60;
+                // Ensure ms is a valid number, otherwise default to 0 to prevent NaN display errors
+                const safeMs = isNaN(ms) ? 0 : Math.max(0, ms);
+                let s = Math.floor(safeMs / 1000); let h = Math.floor(s / 3600); let m = Math.floor((s % 3600) / 60); let secs = s % 60;
                 return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
             },
             formatHM: (ms) => {
-                let m = Math.floor(Math.max(0, ms) / 60000); let h = Math.floor(m / 60);
+                const safeMs = isNaN(ms) ? 0 : Math.max(0, ms);
+                let m = Math.floor(safeMs / 60000); let h = Math.floor(m / 60);
                 return `${h}h ${m%60}m`;
             },
             getTodayStr: (d) => { 
@@ -945,7 +986,12 @@
 
         // Background Clock & Midnight monitor logic
         setInterval(() => {
-            const now = new Date(Utils.now()); let hours = now.getHours(); let ampm = '';
+            const now = new Date(Utils.now()); 
+            
+            // Prevent Invalid Date rendering if everything somehow breaks
+            if (isNaN(now.getTime())) return; 
+
+            let hours = now.getHours(); let ampm = '';
             if(State.settings.clockFormat === '12') { ampm = hours >= 12 ? ' PM' : ' AM'; hours = hours % 12; hours = hours ? hours : 12; } 
             else { hours = hours.toString().padStart(2, '0'); }
             const clockText = `${hours}:${now.getMinutes().toString().padStart(2, '0')}${ampm}`;
@@ -953,12 +999,12 @@
             DOM.topClock.textContent = clockText;
 
             if(State.timer.running && State.timer.start) {
-                if (Utils.getTodayStr(new Date(Utils.now())) !== Utils.getTodayStr(new Date(State.timer.start))) {
+                if (Utils.getTodayStr(now) !== Utils.getTodayStr(new Date(State.timer.start))) {
                     FocusTimer.pause(); DataLayer.saveLiveState();
                 }
             }
             if(State.libSession.active && State.libSession.start) {
-                if (Utils.getTodayStr(new Date(Utils.now())) !== Utils.getTodayStr(new Date(State.libSession.start))) {
+                if (Utils.getTodayStr(now) !== Utils.getTodayStr(new Date(State.libSession.start))) {
                     LibraryTracker.toggle(); // Auto pause overnight
                 }
             }

@@ -425,6 +425,7 @@
             </button>
             <div id="auth-error" class="text-sm" style="color: var(--danger); display: none;"></div>
         </div>
+        <div id="auth-version" class="text-xs text-muted" style="position: absolute; bottom: 24px;"></div>
     </div>
 
     <div id="app-root" style="opacity: 0; transition: opacity 0.5s;">
@@ -739,6 +740,7 @@
                     <button class="settings-tab" data-target="tab-subjects">Subjects</button>
                     <button class="settings-tab" data-target="tab-timer">Timer & Layout</button>
                     <button class="settings-tab" data-target="tab-data">Data Management</button>
+                    <div id="settings-version" class="text-xs text-muted" style="margin-top: auto; padding-top: 12px; text-align: center;"></div>
                 </div>
                 <div class="settings-content-pane active" id="tab-general">
                     <div class="input-group"><label>Daily Study Goal (Hours)</label><input type="number" class="input-control" id="set-daily-goal" min="0.5" max="24" step="0.5" value="6"></div>
@@ -830,65 +832,21 @@
         };
 
         let serverTimeOffset = 0;
+        const APP_VERSION = 'v1.0.1'; // Build version tracker
         
         const Utils = {
-            syncTime: async () => {
-                const fetchTimeFromAPI = async (url) => {
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout
-                    try {
-                        const res = await fetch(url, { 
-                            signal: controller.signal, 
-                            headers: { 'Accept': 'application/json' },
-                            cache: 'no-store' // Ensure we don't get a cached response
-                        });
-                        clearTimeout(timeoutId);
-                        
-                        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                        const data = await res.json();
-                        return data;
-                    } finally {
-                        clearTimeout(timeoutId);
-                    }
-                };
-
-                try {
-                    // Try Primary API (worldtimeapi is generally very reliable if you use the unixtime)
-                    const data = await fetchTimeFromAPI('https://worldtimeapi.org/api/timezone/Etc/UTC');
-                    if (data && data.unixtime) {
-                        const serverTime = data.unixtime * 1000; // API returns seconds, convert to ms
-                        serverTimeOffset = serverTime - Date.now();
-                        console.debug("Time sync successful (Primary API). Offset:", serverTimeOffset);
-                        return;
-                    }
-                    throw new Error("Missing unixtime in response.");
-                } catch(e1) {
-                    console.warn("Primary time sync failed:", e1.message);
-                    
-                    try {
-                        // Try Fallback API (timeapi.io)
-                        const data = await fetchTimeFromAPI('https://timeapi.io/api/Time/current/zone?timeZone=UTC');
-                        if (data && data.dateTime) {
-                             // Force UTC parsing by appending 'Z' if it's missing, though API should return standard format
-                            const serverTime = new Date(data.dateTime + (data.dateTime.endsWith('Z') ? '' : 'Z')).getTime();
-                            if (!isNaN(serverTime)) {
-                                serverTimeOffset = serverTime - Date.now();
-                                console.debug("Time sync successful (Fallback API). Offset:", serverTimeOffset);
-                                return;
-                            }
-                            throw new Error("Invalid date format received.");
-                        }
-                        throw new Error("Missing dateTime field in response.");
-                    } catch(e2) {
-                        console.warn("Fallback time sync failed:", e2.message);
-                        
-                        // Fail gracefully: force offset to 0
-                        serverTimeOffset = 0; 
-                        console.debug("Using local system time. Offset forced to:", serverTimeOffset);
-                    }
-                }
+            syncTime: () => {
+                return new Promise((resolve) => {
+                    // Uses Firebase RTDB to calculate the exact offset from Google's NTP servers.
+                    // This runs continuously in the background to prevent local clock drift.
+                    const offsetRef = rtdbRef(rtdb, '.info/serverTimeOffset');
+                    onValue(offsetRef, (snap) => {
+                        serverTimeOffset = snap.val() || 0;
+                        console.debug("Synced with Google Time. Offset (ms):", serverTimeOffset);
+                        resolve();
+                    });
+                });
             },
-            
             now: () => Date.now() + serverTimeOffset,
             
             formatMs: (ms) => {
@@ -2072,6 +2030,9 @@
         }
         
         const initApp = async () => {
+            document.getElementById('auth-version').textContent = `Build ${APP_VERSION}`;
+            document.getElementById('settings-version').textContent = `Build ${APP_VERSION}`;
+
             await Utils.syncTime(); // Sync time once on boot
             const btn = document.getElementById('btn-google-signin');
             btn.addEventListener('click', async () => {

@@ -833,47 +833,56 @@
         
         const Utils = {
             syncTime: async () => {
-                const fetchTimeFromAPI = async (url, timeKey) => {
+                const fetchTimeFromAPI = async (url) => {
                     const controller = new AbortController();
                     const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout
                     try {
                         const res = await fetch(url, { 
                             signal: controller.signal, 
-                            headers: { 'Accept': 'application/json' }
+                            headers: { 'Accept': 'application/json' },
+                            cache: 'no-store' // Ensure we don't get a cached response
                         });
                         clearTimeout(timeoutId);
                         
                         if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
                         const data = await res.json();
-                        
-                        if (data && data[timeKey]) {
-                            const serverTime = new Date(data[timeKey]).getTime();
-                            if (!isNaN(serverTime)) return serverTime; // Successfully parsed valid date
-                            throw new Error(`Invalid date format received from ${url}`);
-                        }
-                        throw new Error(`Missing ${timeKey} field in response.`);
+                        return data;
                     } finally {
                         clearTimeout(timeoutId);
                     }
                 };
 
                 try {
-                    // Try Primary API (timeapi.io)
-                    const serverTime = await fetchTimeFromAPI('https://timeapi.io/api/Time/current/zone?timeZone=Asia/Kolkata', 'dateTime');
-                    serverTimeOffset = serverTime - Date.now();
-                    console.debug("Time sync successful (Primary API). Offset:", serverTimeOffset);
+                    // Try Primary API (worldtimeapi is generally very reliable if you use the unixtime)
+                    const data = await fetchTimeFromAPI('https://worldtimeapi.org/api/timezone/Etc/UTC');
+                    if (data && data.unixtime) {
+                        const serverTime = data.unixtime * 1000; // API returns seconds, convert to ms
+                        serverTimeOffset = serverTime - Date.now();
+                        console.debug("Time sync successful (Primary API). Offset:", serverTimeOffset);
+                        return;
+                    }
+                    throw new Error("Missing unixtime in response.");
                 } catch(e1) {
                     console.warn("Primary time sync failed:", e1.message);
                     
                     try {
-                        // Try Fallback API (worldtimeapi.org)
-                        const serverTime = await fetchTimeFromAPI('https://worldtimeapi.org/api/timezone/Asia/Kolkata', 'datetime');
-                        serverTimeOffset = serverTime - Date.now();
-                        console.debug("Time sync successful (Fallback API). Offset:", serverTimeOffset);
+                        // Try Fallback API (timeapi.io)
+                        const data = await fetchTimeFromAPI('https://timeapi.io/api/Time/current/zone?timeZone=UTC');
+                        if (data && data.dateTime) {
+                             // Force UTC parsing by appending 'Z' if it's missing, though API should return standard format
+                            const serverTime = new Date(data.dateTime + (data.dateTime.endsWith('Z') ? '' : 'Z')).getTime();
+                            if (!isNaN(serverTime)) {
+                                serverTimeOffset = serverTime - Date.now();
+                                console.debug("Time sync successful (Fallback API). Offset:", serverTimeOffset);
+                                return;
+                            }
+                            throw new Error("Invalid date format received.");
+                        }
+                        throw new Error("Missing dateTime field in response.");
                     } catch(e2) {
                         console.warn("Fallback time sync failed:", e2.message);
                         
-                        // Fail gracefully: force offset to 0 so we don't break the UI clocks with NaNs.
+                        // Fail gracefully: force offset to 0
                         serverTimeOffset = 0; 
                         console.debug("Using local system time. Offset forced to:", serverTimeOffset);
                     }

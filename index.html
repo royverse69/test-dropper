@@ -2033,7 +2033,7 @@
             document.getElementById('auth-version').textContent = `Build ${APP_VERSION}`;
             document.getElementById('settings-version').textContent = `Build ${APP_VERSION}`;
 
-            await Utils.syncTime(); // Sync time once on boot
+            Utils.syncTime(); // Sync time in the background, do not block app load
             const btn = document.getElementById('btn-google-signin');
             btn.addEventListener('click', async () => {
                 btn.disabled = true; btn.innerHTML = '<div class="loader-spinner" style="width:16px;height:16px;margin:0;border-width:2px;"></div>';

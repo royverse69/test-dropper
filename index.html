@@ -889,7 +889,7 @@
         };
 
         let serverTimeOffset = 0;
-        const APP_VERSION = 'v1.1.0'; // Updated Build version with resilience features
+        const APP_VERSION = 'v1.2.0'; // Updated Build version with resilience features
         
         const Utils = {
             syncTime: () => {
@@ -1098,12 +1098,15 @@
                     onValue(connectedRef, (snap) => {
                         if (snap.val() === true) {
                             const con = onDisconnect(myConnectionsRef);
+                            // Catch potential errors if RTDB rules deny connection
                             con.remove().then(() => {
                                 let platform = 'desktop';
                                 if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) platform = 'mobile';
-                                rtdbSet(myConnectionsRef, { type: platform, lastSeen: rtdbServerTimestamp() });
-                            });
+                                rtdbSet(myConnectionsRef, { type: platform, lastSeen: rtdbServerTimestamp() }).catch(e => console.warn("RTDB set failed:", e));
+                            }).catch(e => console.warn("RTDB onDisconnect failed:", e));
                         }
+                    }, (error) => {
+                         console.warn("RTDB connection listener error:", error);
                     });
 
                     const presenceRef = rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${uid}`);
@@ -1117,6 +1120,8 @@
                             return active.find(a => a.type === type);
                         });
                         UI.renderPresence(uniqueActive);
+                    }, (error) => {
+                         console.warn("RTDB presence listener error:", error);
                     });
                 } catch (e) {
                     console.debug("Presence error. Safe to ignore.", e);
@@ -2275,7 +2280,8 @@
             document.getElementById('auth-version').textContent = `Build ${APP_VERSION}`;
             document.getElementById('settings-version').textContent = `Build ${APP_VERSION}`;
 
-            Utils.syncTime(); // Sync time in the background, do not block app load
+            // Handle potential RTDB connection errors gracefully
+            Utils.syncTime().catch(e => console.warn("Time sync failed, using local time.", e)); 
             
             // Instantly load any locally cached session state so that if we bypass Auth via cache, we don't start blank
             DataLayer.loadLocalLiveState();
@@ -2321,23 +2327,50 @@
                     document.getElementById('settings-name').textContent = user.displayName || 'Anonymous Student'; document.getElementById('settings-email').textContent = user.email || 'Workspace Bound';
 
                     try {
-                        const userRef = doc(db, DataLayer.getPath('profile'), 'data'); const snap = await getDoc(userRef);
-                        if(!snap.exists()) await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true});
+                        const userRef = doc(db, DataLayer.getPath('profile'), 'data'); 
+                        
+                        // Wrap the initial getDoc in its own try/catch to bypass permission errors
+                        // if the user doesn't have a profile yet or rules are strict
+                        let profileExists = false;
+                        try {
+                            const snap = await getDoc(userRef);
+                            profileExists = snap.exists();
+                        } catch (docError) {
+                            console.warn("Could not read profile (possibly missing permissions). Continuing with local defaults.", docError);
+                        }
+
+                        if(!profileExists) {
+                            try {
+                                await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true});
+                            } catch(setError) {
+                                console.warn("Could not create profile. Settings may not sync.", setError);
+                            }
+                        }
                         
                         if(!isAppInitialized) {
-                            DataLayer.initRealtimeSync(); 
+                            // Try to init sync, but don't let it crash the app if it fails
+                            try {
+                                DataLayer.initRealtimeSync(); 
+                            } catch(syncError) {
+                                console.warn("Realtime sync initialization failed.", syncError);
+                            }
                             // Re-apply local state and recover the active UI immediately
                             DataLayer.loadLocalLiveState();
+                            LifecycleManager.recover();
+                            FocusTimer.updateSubjectUI(); 
                             UI.init();
                             isAppInitialized = true;
                         }
 
                         setTimeout(() => { overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; document.getElementById('app-root').style.opacity = '1'; }, 500); }, 500);
                     } catch (error) { 
-                        console.error("Firestore Init Error:", error);
+                        // We shouldn't hit this outer catch block as often now, but keep it as a fallback
+                        console.error("Critical Startup Error:", error);
                         document.getElementById('auth-loading').style.display = 'none'; document.getElementById('auth-login').style.display = 'flex'; 
-                        document.getElementById('auth-error').innerHTML = `Database Error: ${error.message || error.code || 'Unknown error'}<br>Please check connection or rules.`; 
-                        document.getElementById('auth-error').style.display = 'block'; await signOut(auth); 
+                        document.getElementById('auth-error').innerHTML = `Startup Error: ${error.message || error.code || 'Unknown error'}<br>Check console for details.`; 
+                        document.getElementById('auth-error').style.display = 'block'; 
+                        // Do not immediately sign out, maybe the user wants to try again or use offline features if we build them
+                        // await signOut(auth); 
                     }
                 } else {
                     State.user = null; DataLayer.cleanup();

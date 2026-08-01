@@ -84,6 +84,8 @@
         .text-sm { font-size: 0.85em; }
         .text-xs { font-size: 0.75em; }
         .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+        .text-uppercase { text-transform: uppercase; }
+        .tracking-wider { letter-spacing: 0.05em; }
         
         button { font-family: inherit; }
         input, select, textarea { font-family: inherit; font-size: 1em; }
@@ -153,6 +155,14 @@
         .card:hover { border-color: var(--border-hover); box-shadow: var(--shadow-sm); }
         .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-sm); }
         .card-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-secondary); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .stat-box { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--bg-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid transparent; transition: var(--transition-fast); }
+        .stat-box:hover { border-color: var(--border-subtle); background: var(--bg-elevated-hover); }
+        
+        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .details-box { background: var(--bg-elevated); padding: 12px 16px; border-radius: var(--radius-md); }
+        .details-label { display: block; font-size: 0.75em; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+        .details-value { font-weight: 600; font-size: 1em; color: var(--text-main); }
 
         .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
         
@@ -232,12 +242,6 @@
 
         .grid-fluid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--spacing-md); }
         
-        @media (min-width: 1024px) {
-            .col-span-2 { grid-column: span 2; }
-            .col-span-3 { grid-column: span 3; }
-            .col-span-full { grid-column: 1 / -1; }
-        }
-
         .draggable { cursor: grab; }
         .draggable:active { cursor: grabbing; }
         .drag-ghost { opacity: 0.4; transform: scale(0.98); }
@@ -245,14 +249,27 @@
         .drag-handle { color: var(--text-tertiary); margin-right: 8px; cursor: grab; padding: 4px; border-radius: 4px; display: inline-flex; align-items: center;}
         .drag-handle:hover { color: var(--text-main); background: var(--bg-elevated); }
 
-        .dashboard-grid {
-            display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--spacing-md); grid-auto-flow: dense;
+        /* Unified responsive grid for dashboard widgets */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-md); }
+        .mobile-col-2 { grid-column: span 2; }
+        .mobile-col-1 { grid-column: span 1; }
+        
+        @media (min-width: 769px) {
+            .dashboard-grid { grid-template-columns: repeat(12, 1fr); grid-auto-flow: dense; }
+            .mobile-col-2, .mobile-col-1 { grid-column: span 12; } /* Reset for larger screens */
+            .d-col-md-3 { grid-column: span 3; }
+            .d-col-md-4 { grid-column: span 4; }
+            .d-col-md-6 { grid-column: span 6; }
+            .d-col-md-8 { grid-column: span 8; }
+            .d-col-md-12 { grid-column: span 12; }
         }
-        .d-col-12 { grid-column: span 12; }
-        .d-col-8 { grid-column: span 8; }
-        .d-col-6 { grid-column: span 6; }
-        .d-col-4 { grid-column: span 4; }
-        .d-col-3 { grid-column: span 3; }
+        @media (min-width: 1200px) {
+            .d-col-lg-3 { grid-column: span 3; }
+            .d-col-lg-4 { grid-column: span 4; }
+            .d-col-lg-6 { grid-column: span 6; }
+            .d-col-lg-8 { grid-column: span 8; }
+            .d-col-lg-12 { grid-column: span 12; }
+        }
 
         .timer-display-huge {
             font-size: clamp(3rem, 8vw, 7rem); font-weight: 700; letter-spacing: -0.05em; text-align: center; margin: 10px 0; line-height: 1; font-variant-numeric: tabular-nums;
@@ -386,8 +403,10 @@
             .nav-item i { font-size: 1.4em; }
             .topbar { padding: 0 var(--spacing-md); height: 60px; }
             .content-area { padding: var(--spacing-md); }
-            .modal { margin-top: auto; border-bottom-left-radius: 0; border-bottom-right-radius: 0; transform: translateY(100%); max-height: 85vh; }
+            
+            .modal { margin-top: auto; border-bottom-left-radius: 0; border-bottom-right-radius: 0; transform: translateY(100%); max-height: 85vh; padding: var(--spacing-md); }
             .modal-backdrop.active .modal { transform: translateY(0); }
+            
             .settings-layout { flex-direction: column; }
             .settings-sidebar { width: 100%; flex-direction: row; border-right: none; border-bottom: 1px solid var(--border-subtle); padding-right: 0; padding-bottom: var(--spacing-md); overflow-x: auto;}
             .settings-tab { white-space: nowrap; flex-shrink: 0; }
@@ -397,18 +416,7 @@
         }
 
         @media (min-width: 769px) {
-            .d-col-6 { grid-column: span 6; }
-            .d-col-8 { grid-column: span 8; }
-            .d-col-4 { grid-column: span 4; }
-            .d-col-3 { grid-column: span 3; }
             .modal { max-width: 600px; }
-        }
-        
-        @media (min-width: 1200px) {
-            .d-col-lg-3 { grid-column: span 3; }
-            .d-col-lg-4 { grid-column: span 4; }
-            .d-col-lg-6 { grid-column: span 6; }
-            .d-col-lg-8 { grid-column: span 8; }
         }
     </style>
 </head>
@@ -463,7 +471,7 @@
                 
                 <div id="view-dashboard" class="view-section active">
                     <div class="dashboard-grid" id="drag-grid">
-                        <div class="card d-col-12 d-col-lg-8 draggable-widget" id="wid-timer" draggable="true">
+                        <div class="card mobile-col-2 d-col-md-12 d-col-lg-8 draggable-widget" id="wid-timer" draggable="true">
                             <div class="card-header">
                                 <span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Active Session</span>
                                 <button class="btn btn-icon" id="btn-dash-expand-focus" title="Expand"><i class="ph ph-arrows-out-simple"></i></button>
@@ -481,7 +489,7 @@
                             </div>
                         </div>
 
-                        <div class="card d-col-12 d-col-lg-4 draggable-widget" id="wid-progress" draggable="true">
+                        <div class="card mobile-col-2 d-col-md-12 d-col-lg-4 draggable-widget" id="wid-progress" draggable="true">
                             <div class="card-header"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Today's Progress</span></div>
                             <div style="font-size: clamp(2rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.1;" id="dash-today-hours">0h 0m</div>
                             <div class="text-muted text-sm" id="dash-today-sessions">0 Sessions</div>
@@ -494,33 +502,34 @@
                             </div>
                         </div>
 
-                        <div class="card d-col-6 d-col-lg-3 draggable-widget" id="wid-streak" draggable="true">
+                        <!-- Symmetry adjustments applied for mobile-col-1 -->
+                        <div class="card mobile-col-1 d-col-md-6 d-col-lg-3 draggable-widget" id="wid-streak" draggable="true">
                             <div class="card-header">
                                 <span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Consistency</span>
                                 <i class="ph-fill ph-fire" style="color: var(--warning); font-size: 1.2em;"></i>
                             </div>
-                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 8px; padding-bottom: 8px;">
-                                <div style="font-size: clamp(2.2rem, 5vw, 3rem); font-weight: 700; color: var(--warning); line-height: 1;" id="dash-streak-current">0</div>
+                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 4px; padding: var(--spacing-sm) 0;">
+                                <div style="font-size: clamp(2.5rem, 6vw, 3.5rem); font-weight: 700; color: var(--warning); line-height: 1;" id="dash-streak-current">0</div>
                                 <div class="text-sm font-medium" style="line-height: 1;">Day Streak</div>
                                 <div class="text-xs text-muted" style="line-height: 1;">Best: <span id="dash-streak-best">0</span></div>
                             </div>
                         </div>
 
-                        <div class="card d-col-6 d-col-lg-3 draggable-widget" id="wid-lib" draggable="true" style="cursor: pointer; transition: transform 0.2s;">
+                        <div class="card mobile-col-1 d-col-md-6 d-col-lg-3 draggable-widget" id="wid-lib" draggable="true" style="cursor: pointer; transition: transform 0.2s;">
                             <div class="card-header"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Library</span></div>
-                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 8px; padding-bottom: 8px;">
-                                <i class="ph-fill ph-books" id="dash-lib-icon" style="font-size: clamp(1.8rem, 4vw, 2.2rem); color: var(--text-tertiary); transition: 0.3s; line-height: 1;"></i>
-                                <div class="font-mono font-weight: 600" id="dash-lib-timer" style="font-size: clamp(1rem, 3vw, 1.2rem); line-height: 1;">00:00:00</div>
+                            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; gap: 8px; padding: var(--spacing-sm) 0;">
+                                <i class="ph-fill ph-books" id="dash-lib-icon" style="font-size: clamp(1.8rem, 5vw, 2.5rem); color: var(--text-tertiary); transition: 0.3s; line-height: 1;"></i>
+                                <div class="font-mono font-weight: 600" id="dash-lib-timer" style="font-size: clamp(1rem, 3.5vw, 1.2rem); line-height: 1; margin-top: 4px;">00:00:00</div>
                                 <div class="text-xs text-muted" id="dash-lib-status" style="line-height: 1;">Clocked Out</div>
                             </div>
                         </div>
 
-                        <div class="card d-col-12 d-col-lg-6 draggable-widget" id="wid-heatmap" draggable="true">
+                        <div class="card mobile-col-2 d-col-md-12 d-col-lg-6 draggable-widget" id="wid-heatmap" draggable="true">
                             <div class="card-header" style="z-index: 10; position: relative;"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Annual Heatmap</span></div>
                             <div class="heatmap-wrapper"><div class="heatmap-grid" id="dash-heatmap-grid"></div></div>
                         </div>
 
-                        <div class="card d-col-12 d-col-lg-6 draggable-widget" id="wid-recent" draggable="true">
+                        <div class="card mobile-col-2 d-col-md-12 d-col-lg-6 draggable-widget" id="wid-recent" draggable="true">
                             <div class="card-header"><span class="card-title"><span class="drag-handle"><i class="ph ph-dots-six-vertical"></i></span> Recent Logs</span></div>
                             <div class="list-container" id="dash-recent-list" style="max-height: 200px;"></div>
                         </div>
@@ -584,7 +593,7 @@
 
                 <div id="view-library" class="view-section">
                     <div class="grid-fluid">
-                        <div class="card" style="text-align: center; justify-content: center; padding: clamp(24px, 5vw, 40px) 16px;">
+                        <div class="card mobile-col-2" style="text-align: center; justify-content: center; padding: clamp(24px, 5vw, 40px) 16px;">
                             <div class="lib-pulse-ring" id="lib-main-icon"><i class="ph-fill ph-books"></i></div>
                             <h3 style="margin: var(--spacing-md) 0 8px;" id="lib-status-text">Ready to enter</h3>
                             <div class="font-mono text-muted" style="font-size: 2rem; margin-bottom: var(--spacing-md);" id="lib-timer-display">00:00:00</div>
@@ -592,16 +601,17 @@
                                 <button class="btn btn-primary" id="btn-lib-toggle" style="border-radius: var(--radius-full); padding: 12px 40px; font-size: 1.1em;">Clock In</button>
                             </div>
                         </div>
-                        <div class="card" style="display: flex; flex-direction: column; gap: var(--spacing-md);">
-                            <div class="card-header"><span class="card-title">Library Statistics (This Week)</span></div>
-                            <div class="grid-fluid" style="grid-template-columns: 1fr 1fr;">
-                                <div><div class="text-sm text-muted">Total Time</div><div style="font-size: 2rem; font-weight: 600;" id="lib-stat-total">0h 0m</div></div>
-                                <div><div class="text-sm text-muted">Visits</div><div style="font-size: 2rem; font-weight: 600;" id="lib-stat-count">0</div></div>
-                                <div><div class="text-sm text-muted">Avg. Stay</div><div style="font-size: 1.5rem; font-weight: 500;" id="lib-stat-avg">0h 0m</div></div>
-                                <div><div class="text-sm text-muted">Longest Stay</div><div style="font-size: 1.5rem; font-weight: 500;" id="lib-stat-max">0h 0m</div></div>
+                        <!-- UI Polish: Perfect Grid symmetry for library stats -->
+                        <div class="card mobile-col-2" style="padding: var(--spacing-md);">
+                            <div class="card-header" style="margin-bottom: var(--spacing-md);"><span class="card-title text-muted text-sm text-uppercase tracking-wider">Library Statistics (This Week)</span></div>
+                            <div class="grid-fluid" style="grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                                <div class="stat-box"><div class="details-label">Total Time</div><div style="font-size: clamp(1.5rem, 5vw, 2.2rem); font-weight: 700;" id="lib-stat-total">0h 0m</div></div>
+                                <div class="stat-box"><div class="details-label">Visits</div><div style="font-size: clamp(1.5rem, 5vw, 2.2rem); font-weight: 700;" id="lib-stat-count">0</div></div>
+                                <div class="stat-box"><div class="details-label">Avg. Stay</div><div style="font-size: clamp(1.2rem, 4vw, 1.8rem); font-weight: 600;" id="lib-stat-avg">0h 0m</div></div>
+                                <div class="stat-box"><div class="details-label">Longest Stay</div><div style="font-size: clamp(1.2rem, 4vw, 1.8rem); font-weight: 600;" id="lib-stat-max">0h 0m</div></div>
                             </div>
                         </div>
-                        <div class="card col-span-full">
+                        <div class="card mobile-col-2 col-span-full">
                             <div class="card-header">
                                 <span class="card-title">Recent Library Visits</span>
                                 <button class="btn btn-sm btn-icon" id="btn-log-lib-visit" title="Log Missed Library Visit"><i class="ph ph-plus"></i></button>
@@ -613,9 +623,9 @@
 
                 <div id="view-stats" class="view-section">
                     <div class="grid-fluid">
-                        <div class="card" style="text-align:center; padding: var(--spacing-md);"><div class="text-sm text-muted text-uppercase tracking-wider">Total Study Time</div><div style="font-size: clamp(2rem, 4vw, 2.5rem); font-weight:700; color: var(--text-main);" id="stat-all-time">0h 0m</div></div>
-                        <div class="card" style="text-align:center; padding: var(--spacing-md);"><div class="text-sm text-muted text-uppercase tracking-wider">Total Sessions</div><div style="font-size: clamp(2rem, 4vw, 2.5rem); font-weight:700; color: var(--text-main);" id="stat-all-sessions">0</div></div>
-                        <div class="card" style="text-align:center; padding: var(--spacing-md);"><div class="text-sm text-muted text-uppercase tracking-wider">Avg. Session Length</div><div style="font-size: clamp(2rem, 4vw, 2.5rem); font-weight:700; color: var(--text-main);" id="stat-avg-len">0m</div></div>
+                        <div class="card stat-box" style="padding: var(--spacing-md);"><div class="details-label">Total Study Time</div><div style="font-size: clamp(2rem, 4vw, 2.5rem); font-weight:700; color: var(--text-main);" id="stat-all-time">0h 0m</div></div>
+                        <div class="card stat-box" style="padding: var(--spacing-md);"><div class="details-label">Total Sessions</div><div style="font-size: clamp(2rem, 4vw, 2.5rem); font-weight:700; color: var(--text-main);" id="stat-all-sessions">0</div></div>
+                        <div class="card stat-box" style="padding: var(--spacing-md);"><div class="details-label">Avg. Session Length</div><div style="font-size: clamp(2rem, 4vw, 2.5rem); font-weight:700; color: var(--text-main);" id="stat-avg-len">0m</div></div>
                         <div class="card col-span-full">
                             <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
                                 <span class="card-title">Session History</span>
@@ -673,17 +683,24 @@
                     <div id="details-subject" style="font-size: 1.2em; font-weight: 600; display: flex; align-items: center; gap: 8px;"></div>
                     <div id="details-duration" class="font-mono" style="font-size: 1.5em; color: var(--text-main); font-weight: 700;"></div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.95em;">
-                    <div><span class="text-muted" style="display:block; font-size: 0.85em; margin-bottom: 2px;">Date</span> <div id="details-date" style="font-weight: 500;"></div></div>
-                    <div><span class="text-muted" style="display:block; font-size: 0.85em; margin-bottom: 2px;">Time</span> <div id="details-time" style="font-weight: 500;"></div></div>
+                <!-- UI Polish: Clean proportional grid for Date/Time -->
+                <div class="details-grid">
+                    <div class="details-box">
+                        <span class="details-label">Date</span> 
+                        <div id="details-date" class="details-value"></div>
+                    </div>
+                    <div class="details-box">
+                        <span class="details-label">Time</span> 
+                        <div id="details-time" class="details-value"></div>
+                    </div>
                 </div>
                 <div id="details-chapter-container">
-                    <span class="text-muted" style="display:block; font-size: 0.85em; margin-bottom: 4px;">Chapter/Topic</span>
-                    <div id="details-chapter" style="padding: 10px 14px; background: var(--bg-elevated); border-radius: var(--radius-md); font-weight: 500;"></div>
+                    <span class="details-label">Chapter / Topic</span>
+                    <div id="details-chapter" class="details-box" style="font-weight: 500;"></div>
                 </div>
                 <div id="details-notes-container">
-                    <span class="text-muted" style="display:block; font-size: 0.85em; margin-bottom: 4px;">Notes</span>
-                    <div id="details-notes" style="padding: 10px 14px; background: var(--bg-elevated); border-radius: var(--radius-md); min-height: 80px; font-style: italic; color: var(--text-secondary);"></div>
+                    <span class="details-label">Notes</span>
+                    <div id="details-notes" class="details-box" style="min-height: 80px; font-style: italic; color: var(--text-secondary);"></div>
                 </div>
             </div>
         </div>
@@ -837,6 +854,51 @@
         const db = initializeFirestore(app, { localCache: persistentLocalCache() });
         const rtdb = getDatabase(app);
 
+        // Leader Election & Sync Channel
+        window.syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('studyos_sync') : null;
+        window.LeaderElection = {
+            isLeader: false,
+            init: () => {
+                if (navigator.locks) {
+                    navigator.locks.request('studyos-autosave-leader', { mode: 'exclusive' }, () => {
+                        window.LeaderElection.isLeader = true;
+                        console.debug("Acquired autosave leader lock");
+                        return new Promise(() => {}); // Hold lock indefinitely
+                    }).catch(() => {});
+                } else {
+                    window.LeaderElection.isLeader = true; // Fallback
+                }
+            }
+        };
+
+        window.IDB = {
+            db: null,
+            init: () => new Promise((resolve, reject) => {
+                const req = indexedDB.open('StudyOS_DB', 1);
+                req.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if(!database.objectStoreNames.contains('state')) database.createObjectStore('state');
+                };
+                req.onsuccess = (e) => { window.IDB.db = e.target.result; resolve(); };
+                req.onerror = reject;
+            }),
+            put: (store, key, val) => {
+                if(!window.IDB.db) return;
+                try {
+                    const tx = window.IDB.db.transaction(store, 'readwrite');
+                    tx.objectStore(store).put(val, key);
+                } catch(e){}
+            },
+            get: (store, key) => new Promise((resolve) => {
+                if(!window.IDB.db) return resolve(null);
+                try {
+                    const req = window.IDB.db.transaction(store).objectStore(store).get(key);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                } catch(e){ resolve(null); }
+            })
+        };
+
         // Core App State Singleton
         window.State = {
             user: null,
@@ -861,7 +923,7 @@
         };
 
         let serverTimeOffset = 0;
-        const APP_VERSION = 'v1.3.0'; // Updated to 1.3.0 for final lifecycle/permissions patch
+        const APP_VERSION = 'v1.4.0'; // Updated to 1.4.0 for Leader Locks, Broadcast Sync, and IDB Backup
         
         const Utils = {
             syncTime: () => {
@@ -869,12 +931,8 @@
                     const offsetRef = rtdbRef(rtdb, '.info/serverTimeOffset');
                     onValue(offsetRef, (snap) => {
                         serverTimeOffset = snap.val() || 0;
-                        console.debug("Synced with Google Time. Offset (ms):", serverTimeOffset);
                         resolve();
-                    }, (error) => {
-                        console.warn("RTDB sync error. Safe to ignore if RTDB isn't configured.", error);
-                        resolve();
-                    });
+                    }, (error) => { resolve(); });
                 });
             },
             now: () => Date.now() + serverTimeOffset,
@@ -989,7 +1047,7 @@
 
             if(State.timer.running && State.timer.start) {
                 if (Utils.getTodayStr(now) !== Utils.getTodayStr(new Date(State.timer.start))) {
-                    FocusTimer.pause(); DataLayer.saveLiveState();
+                    FocusTimer.pause(); DataLayer.saveLiveState(true);
                 }
             }
             if(State.libSession.active && State.libSession.start) {
@@ -998,6 +1056,13 @@
                 }
             }
         }, 1000);
+
+        // Autosave Heartbeat
+        setInterval(() => {
+            if (State.timer.running || State.libSession.active || (window.Pomodoro && window.Pomodoro.state.running)) {
+                DataLayer.saveLiveState(false);
+            }
+        }, 30000);
 
         window.DataLayer = {
             unsubs: [],
@@ -1011,17 +1076,12 @@
                     if(docSnap.exists() && docSnap.data().subjects) {
                         const rawSubs = docSnap.data().subjects;
                         State.subjects = rawSubs.map(s => typeof s === 'string' ? {name: s, color: Utils.getSubjectColor(s)} : s);
-                    } else {
-                        // Soft catch for rule failures during init setup
-                        setDoc(doc(db, DataLayer.getPath('profile'), 'data'), { subjects: State.subjects }, { merge: true }).catch(err => {
-                            console.warn("Could not save initial profile. Using local.", err.message);
-                        });
                     }
                     if(!State.timer.subject && State.subjects.length > 0) State.timer.subject = State.subjects[0].name;
                     UI.renderSubjectDropdowns();
                 }, (error) => {
                     console.error("Profile sync blocked by permissions. Using local.", error.code);
-                    UI.renderSubjectDropdowns(); // Ensure UI still builds
+                    UI.renderSubjectDropdowns(); 
                 }));
 
                 DataLayer.unsubs.push(onSnapshot(doc(db, DataLayer.getPath('settings'), 'prefs'), (docSnap) => {
@@ -1036,7 +1096,6 @@
                 DataLayer.unsubs.push(onSnapshot(doc(db, DataLayer.getPath('settings'), 'liveState'), (docSnap) => {
                     if(docSnap.exists()) {
                         const liveData = docSnap.data();
-                        // Prevent Race Conditions: Only sync if remote updated by a DIFFERENT device AND has a newer timestamp
                         if(liveData.timer && liveData.timer.updatedBy !== deviceId && liveData.timer.updatedAt > State.timer.updatedAt) {
                             State.timer = Object.assign({}, liveData.timer);
                             if(State.timer.running) FocusTimer.startLocalIntervalOnly();
@@ -1080,7 +1139,7 @@
                                 rtdbSet(myConnectionsRef, { type: platform, lastSeen: rtdbServerTimestamp() }).catch(()=>{});
                             }).catch(()=>{});
                         }
-                    }, (error) => console.debug("RTDB connection state warning. Safe to ignore.", error));
+                    }, (error) => {});
 
                     const presenceRef = rtdbRef(rtdb, `artifacts/${safeAppId}/presence/${uid}`);
                     onValue(presenceRef, (snap) => {
@@ -1093,10 +1152,8 @@
                             return active.find(a => a.type === type);
                         });
                         UI.renderPresence(uniqueActive);
-                    }, (error) => console.debug("Presence read blocked. Safe to ignore.", error));
-                } catch (e) {
-                    console.debug("Presence error. Safe to ignore.", e);
-                }
+                    }, (error) => {});
+                } catch (e) {}
             },
 
             cleanup: () => {
@@ -1107,11 +1164,18 @@
                 } catch(e) {}
             },
 
-            loadLocalLiveState: () => {
+            loadLocalLiveState: async () => {
                 try {
-                    const cached = localStorage.getItem('__rprevention_live_state');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
+                    let parsed = null;
+                    if(window.IDB && window.IDB.db) {
+                        parsed = await window.IDB.get('state', 'liveState');
+                    }
+                    if (!parsed) {
+                        const cached = localStorage.getItem('__rprevention_live_state');
+                        if (cached) parsed = JSON.parse(cached);
+                    }
+
+                    if (parsed) {
                         if (parsed.timer && parsed.timer.updatedAt >= State.timer.updatedAt) {
                             State.timer = Object.assign(State.timer, parsed.timer);
                         }
@@ -1127,17 +1191,22 @@
                 }
             },
 
-            saveLiveState: () => {
+            saveLiveState: (forceSync = false) => {
                 State.timer.updatedAt = Utils.now(); State.timer.updatedBy = deviceId;
                 State.libSession.updatedAt = Utils.now(); State.libSession.updatedBy = deviceId;
                 
-                try {
-                    localStorage.setItem('__rprevention_live_state', JSON.stringify({
-                        timer: State.timer, libSession: State.libSession, pomodoro: window.Pomodoro ? window.Pomodoro.state : null
-                    }));
-                } catch (e) {}
+                const liveData = { timer: State.timer, libSession: State.libSession, pomodoro: window.Pomodoro ? window.Pomodoro.state : null };
+                
+                try { localStorage.setItem('__rprevention_live_state', JSON.stringify(liveData)); } catch (e) {}
+                if(window.IDB) window.IDB.put('state', 'liveState', liveData);
+                
+                // Broadcast to other local tabs
+                if (window.syncChannel && forceSync) {
+                    window.syncChannel.postMessage({ type: 'LIVE_STATE', data: liveData });
+                }
 
-                if(!State.user) return;
+                // Push to Firestore ONLY if forced (user clicked a button) OR if this tab is the designated autosave leader
+                if(!State.user || (!window.LeaderElection.isLeader && !forceSync)) return;
                 setDoc(doc(db, DataLayer.getPath('settings'), 'liveState'), { timer: State.timer, libSession: State.libSession }, {merge: true}).catch(()=>{});
             },
 
@@ -1259,6 +1328,29 @@
             }
         };
 
+        if(window.syncChannel) {
+            window.syncChannel.onmessage = (e) => {
+                if (e.data && e.data.type === 'LIVE_STATE') {
+                    const liveData = e.data.data;
+                    if(liveData.timer && liveData.timer.updatedAt > State.timer.updatedAt) {
+                        State.timer = Object.assign({}, liveData.timer);
+                        if(State.timer.running) FocusTimer.startLocalIntervalOnly();
+                        else FocusTimer.stopLocalIntervalOnly();
+                        FocusTimer.updateSubjectUI();
+                    }
+                    if(liveData.libSession && liveData.libSession.updatedAt > State.libSession.updatedAt) {
+                        State.libSession = Object.assign({}, liveData.libSession);
+                        if(State.libSession.active) LibraryTracker.startLocalIntervalOnly();
+                        else LibraryTracker.stopLocalIntervalOnly();
+                    }
+                    if(liveData.pomodoro && window.Pomodoro && window.Pomodoro.state.updatedAt < liveData.pomodoro.updatedAt) {
+                        window.Pomodoro.state = Object.assign({}, liveData.pomodoro);
+                        window.Pomodoro.updateUI();
+                    }
+                }
+            };
+        }
+
         window.UndoSystem = {
             timeout: null, pendingAction: null,
             requestDeleteSession: (id) => {
@@ -1304,7 +1396,7 @@
                 State.timer.subject = document.getElementById('focus-subject-select').value;
                 State.timer.chapter = document.getElementById('focus-chapter-input').value;
                 FocusTimer.updateSubjectUI();
-                if(State.timer.running) DataLayer.saveLiveState(); 
+                if(State.timer.running) DataLayer.saveLiveState(true); 
             },
 
             renderLoop: () => {
@@ -1365,13 +1457,13 @@
                 Utils.playAudio('start');
                 State.timer.running = true; State.timer.start = Utils.now();
                 FocusTimer.updateSubject(); 
-                DataLayer.saveLiveState(); FocusTimer.startLocalIntervalOnly(); 
+                DataLayer.saveLiveState(true); FocusTimer.startLocalIntervalOnly(); 
             },
 
             pause: () => {
                 if(!State.timer.running) return;
                 State.timer.running = false; State.timer.elapsed += (Utils.now() - State.timer.start);
-                DataLayer.saveLiveState(); FocusTimer.stopLocalIntervalOnly();
+                DataLayer.saveLiveState(true); FocusTimer.stopLocalIntervalOnly();
             },
 
             stop: async () => {
@@ -1418,7 +1510,7 @@
                 document.getElementById('mini-timer').style.display = 'none';
                 document.getElementById('mini-timer').classList.remove('active');
                 
-                DataLayer.saveLiveState(); FocusTimer.stopLocalIntervalOnly(); FocusTimer.updateSubjectUI(); FocusTimer.renderLoop(); 
+                DataLayer.saveLiveState(true); FocusTimer.stopLocalIntervalOnly(); FocusTimer.updateSubjectUI(); FocusTimer.renderLoop(); 
                 
                 UI.closeModal('manual-session-modal');
                 document.querySelectorAll('#focus-btn-stop, #dash-btn-stop, #fs-btn-stop').forEach(e => e.disabled = true);
@@ -1464,7 +1556,7 @@
                 if(State.libSession.active) {
                     const dur = Utils.now() - State.libSession.start; 
                     State.libSession.active = false;
-                    DataLayer.saveLiveState(); LibraryTracker.stopLocalIntervalOnly();
+                    DataLayer.saveLiveState(true); LibraryTracker.stopLocalIntervalOnly();
                     if(dur < 60000) {
                         const discard = await DialogSystem.show("Short Visit", "Library visit under 1 minute. Discard?", true);
                         if(!discard) DataLayer.saveLibraryVisit({ startTime: State.libSession.start, endTime: Utils.now(), duration: dur });
@@ -1473,7 +1565,7 @@
                     }
                 } else {
                     State.libSession.active = true; State.libSession.start = Utils.now();
-                    DataLayer.saveLiveState(); LibraryTracker.startLocalIntervalOnly();
+                    DataLayer.saveLiveState(true); LibraryTracker.startLocalIntervalOnly();
                 }
             },
             updateUI: () => {
@@ -1500,7 +1592,7 @@
 
         let pomoRafId = null;
         window.Pomodoro = {
-            state: { mode: 'focus', remaining: 25*60, running: false, cycle: 1, targetEnd: null },
+            state: { mode: 'focus', remaining: 25*60, running: false, cycle: 1, targetEnd: null, updatedAt: 0 },
             settings: { focus: 25, short: 5, long: 15 },
             updateUI: () => {
                 let m = Math.floor(Pomodoro.state.remaining / 60); let s = Pomodoro.state.remaining % 60;
@@ -1513,6 +1605,7 @@
             },
             setMode: (mode) => {
                 Pomodoro.state.mode = mode; Pomodoro.state.remaining = Pomodoro.settings[mode] * 60; Pomodoro.state.running = false; Pomodoro.state.targetEnd = null;
+                Pomodoro.state.updatedAt = Utils.now();
                 cancelAnimationFrame(pomoRafId); document.getElementById('pomo-btn-main').innerHTML = '<i class="ph-fill ph-play"></i> Start';
                 Pomodoro.updateUI(); WakeLockManager.update();
             },
@@ -1529,18 +1622,20 @@
                     Utils.playAudio('start'); Pomodoro.state.running = true; Pomodoro.state.targetEnd = Utils.now() + (Pomodoro.state.remaining * 1000);
                     WakeLockManager.update(); document.getElementById('pomo-btn-main').innerHTML = '<i class="ph-fill ph-pause"></i> Pause'; pomoRafId = requestAnimationFrame(Pomodoro.renderLoop);
                 }
-                DataLayer.saveLiveState(); // Backup pomo state
+                Pomodoro.state.updatedAt = Utils.now();
+                DataLayer.saveLiveState(true);
             },
             complete: () => {
                 Utils.playAudio('end');
                 if(Pomodoro.state.mode === 'focus') { if(Pomodoro.state.cycle % 4 === 0) Pomodoro.setMode('long'); else Pomodoro.setMode('short'); } 
                 else { if(Pomodoro.state.mode === 'long') Pomodoro.state.cycle = 1; else Pomodoro.state.cycle++; Pomodoro.setMode('focus'); }
-                DataLayer.saveLiveState();
+                Pomodoro.state.updatedAt = Utils.now();
+                DataLayer.saveLiveState(true);
             },
             reset: () => { 
                 Pomodoro.setMode(Pomodoro.state.mode); 
                 if(!Pomodoro.state.running) Pomodoro.updateUI(); 
-                DataLayer.saveLiveState();
+                DataLayer.saveLiveState(true);
             },
             skip: () => { if(Pomodoro.state.running) Pomodoro.complete(); },
             saveSettings: () => { 
@@ -1670,7 +1765,6 @@
 
         window.LifecycleManager = {
             recover: () => {
-                // If local state says the timer is running, forcefully restart rendering algorithms 
                 if (State.timer.running && window.FocusTimer) {
                     FocusTimer.startLocalIntervalOnly();
                     FocusTimer.updateSubjectUI();
@@ -1750,18 +1844,18 @@
                             WakeLockManager.update();
                             LifecycleManager.recover();
                         } else {
-                            DataLayer.saveLiveState(); // OS is hiding us, save immediately
+                            DataLayer.saveLiveState(false);
                         }
                     });
 
                     window.addEventListener('pageshow', (e) => { LifecycleManager.recover(); });
-                    document.addEventListener('freeze', () => { DataLayer.saveLiveState(); });
-                    document.addEventListener('resume', () => {
-                        DataLayer.loadLocalLiveState(); 
+                    document.addEventListener('freeze', () => { DataLayer.saveLiveState(false); });
+                    document.addEventListener('resume', async () => {
+                        await DataLayer.loadLocalLiveState(); 
                         LifecycleManager.recover();
                     });
 
-                    window.addEventListener('beforeunload', () => { DataLayer.saveLiveState(); });
+                    window.addEventListener('beforeunload', () => { DataLayer.saveLiveState(false); });
                     window.lifecycleListenersAdded = true;
                 }
 
@@ -1774,7 +1868,6 @@
                     window.keydownListenerAdded = true;
                 }
 
-                // Global Event Delegation for dynamic lists & details modal
                 document.body.addEventListener('click', (e) => {
                     const btn = e.target.closest('button[data-action]');
                     if(btn) {
@@ -2165,19 +2258,21 @@
             document.getElementById('auth-version').textContent = `Build ${APP_VERSION}`;
             document.getElementById('settings-version').textContent = `Build ${APP_VERSION}`;
 
-            Utils.syncTime(); // Sync time in the background, do not block app load
+            Utils.syncTime(); // Background sync
             
-            // Instantly load any locally cached session state so that if we bypass Auth via cache, we don't start blank
-            DataLayer.loadLocalLiveState();
+            // Fire up Leader Locks and IndexedDB Backup Engine
+            window.LeaderElection.init();
+            await window.IDB.init().catch(e => console.warn("IDB Init failed", e));
+            await DataLayer.loadLocalLiveState();
 
-            // Guard against massive time drift if the phone was sleeping for hours
-            const MAX_SILENT_DRIFT_MS = 4 * 60 * 60 * 1000; // 4 hours
+            // Guard against massive silent drift 
+            const MAX_SILENT_DRIFT_MS = 4 * 60 * 60 * 1000; 
             if (State.timer.running && State.timer.start) {
                 const drift = Utils.now() - State.timer.updatedAt;
                 if (drift > MAX_SILENT_DRIFT_MS) {
                     State.timer.running = false;
                     State.timer.elapsed += (State.timer.updatedAt - State.timer.start); 
-                    DataLayer.saveLiveState();
+                    DataLayer.saveLiveState(true);
                     setTimeout(() => {
                         DialogSystem.show("Session Recovered", "Your previous session was left running while the app was closed. We paused it at your last active time.");
                     }, 1500);
@@ -2220,14 +2315,12 @@
                         });
 
                         if(!snap.exists()) {
-                            await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true}).catch(err => {
-                                console.warn("Could not write profile (Permissions). Skipping.", err);
-                            });
+                            await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true}).catch(err => {});
                         }
                         
                         if(!isAppInitialized) {
                             DataLayer.initRealtimeSync(); 
-                            DataLayer.loadLocalLiveState();
+                            await DataLayer.loadLocalLiveState();
                             LifecycleManager.recover();
                             FocusTimer.updateSubjectUI(); 
                             UI.init();
@@ -2236,7 +2329,6 @@
 
                         setTimeout(() => { overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; document.getElementById('app-root').style.opacity = '1'; }, 500); }, 500);
                     } catch (error) { 
-                        // Hard crash fallback, should be prevented by the soft catches above, but keeping for safety
                         console.error("Firestore Init Error:", error);
                         document.getElementById('auth-loading').style.display = 'none'; document.getElementById('auth-login').style.display = 'flex'; 
                         document.getElementById('auth-error').innerHTML = `Database Error: ${error.message || error.code || 'Unknown error'}<br>Please check connection or rules.`; 

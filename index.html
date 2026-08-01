@@ -161,6 +161,7 @@
             display: flex; justify-content: space-between; align-items: center; 
             padding: 12px; background: var(--bg-elevated); border-radius: var(--radius-md);
             border: 1px solid transparent; transition: var(--transition-fast);
+            cursor: pointer; /* Added for details view */
         }
         .list-item:hover { border-color: var(--border-subtle); background: var(--bg-elevated-hover); }
 
@@ -287,6 +288,7 @@
         .sync-status { display: flex; align-items: center; gap: 6px; font-size: 0.75em; color: var(--text-secondary); }
         .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
         .sync-dot.offline { background: var(--danger); }
+        .sync-dot.syncing { background: var(--warning); animation: pulse-clock 1s infinite; }
         
         .presence-list { display: flex; gap: -8px; }
         .presence-avatar { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg-surface); background: var(--bg-elevated); display: flex; align-items: center; justify-content: center; font-size: 10px; margin-left: -8px; position: relative; cursor: help; }
@@ -408,6 +410,11 @@
             .d-col-lg-6 { grid-column: span 6; }
             .d-col-lg-8 { grid-column: span 8; }
         }
+
+        /* Detail Card Grid Layout */
+        .detail-row { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px; }
+        .detail-label { color: var(--text-secondary); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+        .detail-value { font-weight: 500; text-align: right; }
     </style>
 </head>
 <body>
@@ -644,11 +651,13 @@
         </main>
     </div>
 
+    <!-- Snackbar -->
     <div id="snackbar">
         <span id="snackbar-text">Session deleted.</span>
         <button class="snackbar-btn" id="btn-undo">Undo</button>
     </div>
 
+    <!-- Custom Confirm Dialog -->
     <div class="modal-backdrop" id="custom-dialog-modal" style="z-index: 10005;">
         <div class="modal" style="max-width: 400px; text-align: center;">
             <div class="modal-header" style="justify-content: center; margin-bottom: 16px;">
@@ -660,6 +669,52 @@
         </div>
     </div>
 
+    <!-- Session Details Card Modal (New Feature) -->
+    <div class="modal-backdrop" id="session-details-modal" style="z-index: 10002;">
+        <div class="modal" style="max-width: 450px;">
+            <div class="modal-header">
+                <div class="modal-title" style="display:flex; align-items:center; gap:8px;">
+                    <span class="dot" id="detail-color-dot" style="display:none;"></span>
+                    <span id="detail-title-text">Session Details</span>
+                </div>
+                <button class="btn btn-icon" id="btn-close-details-modal"><i class="ph ph-x"></i></button>
+            </div>
+            
+            <div class="details-content" style="display:flex; flex-direction:column; gap: 16px; padding: 8px 0;">
+                <input type="hidden" id="detail-log-id">
+                <input type="hidden" id="detail-log-type">
+                
+                <div style="text-align: center; margin-bottom: var(--spacing-sm);">
+                    <div class="text-sm text-muted text-uppercase tracking-wider">Duration</div>
+                    <div class="font-mono" style="font-size: 2.5rem; font-weight: 700; color: var(--accent-primary);" id="detail-duration-display">00:00:00</div>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Date</span>
+                    <span class="detail-value" id="detail-date">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Time Frame</span>
+                    <span class="detail-value" id="detail-timeframe">--</span>
+                </div>
+                <div class="detail-row" id="detail-row-chapter" style="display:none;">
+                    <span class="detail-label">Topic / Chapter</span>
+                    <span class="detail-value" id="detail-chapter">--</span>
+                </div>
+                <div class="detail-row" id="detail-row-notes" style="display:none; flex-direction: column; border-bottom: none; gap: 8px;">
+                    <span class="detail-label">Notes</span>
+                    <div class="detail-value" id="detail-notes" style="text-align: left; background: var(--bg-elevated); padding: 12px; border-radius: var(--radius-sm); font-style: italic; font-weight: 400; color: var(--text-secondary);">--</div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-danger" id="btn-details-delete" style="flex:1;"><i class="ph ph-trash"></i> Delete</button>
+                <button class="btn btn-primary" id="btn-details-edit" style="flex:1;"><i class="ph ph-pencil-simple"></i> Edit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Immersive Mode -->
     <div id="fullscreen-overlay">
         <button class="btn btn-icon fs-exit" id="btn-fs-exit" style="color: var(--text-secondary);"><i class="ph ph-corners-in" style="font-size: 1.5rem;"></i></button>
         <div class="fs-wall-clock font-mono" id="fs-actual-clock">--:--</div>
@@ -676,6 +731,7 @@
         </div>
     </div>
 
+    <!-- Manual Log / Edit Session Modal -->
     <div class="modal-backdrop" id="manual-session-modal">
         <div class="modal">
             <div class="modal-header">
@@ -718,6 +774,7 @@
         </div>
     </div>
 
+    <!-- Settings Modal -->
     <div class="modal-backdrop" id="settings-modal">
         <div class="modal" style="max-width: 800px; height: 80vh;">
             <div class="modal-header">
@@ -832,17 +889,17 @@
         };
 
         let serverTimeOffset = 0;
-        const APP_VERSION = 'v1.0.1'; // Build version tracker
+        const APP_VERSION = 'v1.1.0'; // Updated Build version with resilience features
         
         const Utils = {
             syncTime: () => {
                 return new Promise((resolve) => {
-                    // Uses Firebase RTDB to calculate the exact offset from Google's NTP servers.
-                    // This runs continuously in the background to prevent local clock drift.
                     const offsetRef = rtdbRef(rtdb, '.info/serverTimeOffset');
                     onValue(offsetRef, (snap) => {
                         serverTimeOffset = snap.val() || 0;
                         console.debug("Synced with Google Time. Offset (ms):", serverTimeOffset);
+                        const sDot = document.getElementById('global-sync-status');
+                        if (sDot) sDot.innerHTML = '<span class="sync-dot"></span> Synced';
                         resolve();
                     });
                 });
@@ -850,13 +907,12 @@
             now: () => Date.now() + serverTimeOffset,
             
             formatMs: (ms) => {
-                // Ensure ms is a valid number, otherwise default to 0 to prevent NaN display errors
-                const safeMs = isNaN(ms) ? 0 : Math.max(0, ms);
+                const safeMs = isNaN(ms) || ms === null ? 0 : Math.max(0, ms);
                 let s = Math.floor(safeMs / 1000); let h = Math.floor(s / 3600); let m = Math.floor((s % 3600) / 60); let secs = s % 60;
                 return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
             },
             formatHM: (ms) => {
-                const safeMs = isNaN(ms) ? 0 : Math.max(0, ms);
+                const safeMs = isNaN(ms) || ms === null ? 0 : Math.max(0, ms);
                 let m = Math.floor(safeMs / 60000); let h = Math.floor(m / 60);
                 return `${h}h ${m%60}m`;
             },
@@ -894,7 +950,7 @@
             }
         };
 
-        // Custom Multi-Action Dialog System
+        // Custom Multi-Action Dialog System (replaces alert/confirm)
         window.DialogSystem = {
             showActionDialog: (title, message, actions) => {
                 return new Promise((resolve) => {
@@ -947,15 +1003,10 @@
             },
             update: () => { WakeLockManager.shouldBeLocked() ? WakeLockManager.request() : WakeLockManager.release(); }
         };
-        document.addEventListener('visibilitychange', () => { 
-            if (document.visibilityState === 'visible') WakeLockManager.update(); 
-        });
 
         // Background Clock & Midnight monitor logic
         setInterval(() => {
             const now = new Date(Utils.now()); 
-            
-            // Prevent Invalid Date rendering if everything somehow breaks
             if (isNaN(now.getTime())) return; 
 
             let hours = now.getHours(); let ampm = '';
@@ -965,6 +1016,7 @@
             DOM.wallClock.textContent = clockText;
             DOM.topClock.textContent = clockText;
 
+            // Midnight crossover handling
             if(State.timer.running && State.timer.start) {
                 if (Utils.getTodayStr(now) !== Utils.getTodayStr(new Date(State.timer.start))) {
                     FocusTimer.pause(); DataLayer.saveLiveState();
@@ -979,15 +1031,13 @@
 
         window.DataLayer = {
             unsubs: [],
-            getPath: (col) => `users/${State.user.uid}/${col}`,
+            getPath: (col) => `artifacts/${safeAppId}/users/${State.user.uid}/${col}`,
             
             initRealtimeSync: () => {
                 if (DataLayer.unsubs.length > 0) DataLayer.cleanup();
-                const uid = State.user.uid;
                 
                 DataLayer.unsubs.push(onSnapshot(doc(db, DataLayer.getPath('profile'), 'data'), (docSnap) => {
                     if(docSnap.exists() && docSnap.data().subjects) {
-                        // Migrate legacy string array to new object structure if needed
                         const rawSubs = docSnap.data().subjects;
                         State.subjects = rawSubs.map(s => typeof s === 'string' ? {name: s, color: Utils.getSubjectColor(s)} : s);
                     } else {
@@ -1009,6 +1059,8 @@
                 DataLayer.unsubs.push(onSnapshot(doc(db, DataLayer.getPath('settings'), 'liveState'), (docSnap) => {
                     if(docSnap.exists()) {
                         const liveData = docSnap.data();
+                        
+                        // Strict conflict resolution based on updatedAt and deviceId
                         if(liveData.timer && liveData.timer.updatedBy !== deviceId && liveData.timer.updatedAt > State.timer.updatedAt) {
                             State.timer = Object.assign({}, liveData.timer);
                             if(State.timer.running) FocusTimer.startLocalIntervalOnly();
@@ -1023,12 +1075,12 @@
                     }
                 }));
 
-                DataLayer.unsubs.push(onSnapshot(query(collection(db, DataLayer.getPath('sessions'))), (snap) => {
+                DataLayer.unsubs.push(onSnapshot(collection(db, DataLayer.getPath('sessions')), (snap) => {
                     State.sessions = snap.docs.map(d => Object.assign({id: d.id}, d.data())).sort((a,b) => b.startTime - a.startTime);
                     UI.updateDashboard(); AnalyticsSystem.debouncedRender();
                 }));
 
-                DataLayer.unsubs.push(onSnapshot(query(collection(db, DataLayer.getPath('library'))), (snap) => {
+                DataLayer.unsubs.push(onSnapshot(collection(db, DataLayer.getPath('library')), (snap) => {
                     State.library = snap.docs.map(d => Object.assign({id: d.id}, d.data())).sort((a,b) => b.startTime - a.startTime);
                     LibraryTracker.updateUI();
                 }));
@@ -1079,17 +1131,47 @@
                 } catch(e) {}
             },
 
+            loadLocalLiveState: () => {
+                try {
+                    const cached = localStorage.getItem('__rprevention_live_state');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (parsed.timer && parsed.timer.updatedAt >= State.timer.updatedAt) {
+                            State.timer = Object.assign(State.timer, parsed.timer);
+                        }
+                        if (parsed.libSession && parsed.libSession.updatedAt >= State.libSession.updatedAt) {
+                            State.libSession = Object.assign(State.libSession, parsed.libSession);
+                        }
+                        if (parsed.pomodoro && window.Pomodoro) {
+                            window.Pomodoro.state = Object.assign(window.Pomodoro.state, parsed.pomodoro);
+                        }
+                    }
+                } catch(e) {
+                    console.error("Error loading local state cache", e);
+                }
+            },
+
             saveLiveState: () => {
-                if(!State.user) return;
                 State.timer.updatedAt = Utils.now(); State.timer.updatedBy = deviceId;
                 State.libSession.updatedAt = Utils.now(); State.libSession.updatedBy = deviceId;
+                
+                // Backup to LocalStorage immediately to protect against rapid OS suspension
+                try {
+                    localStorage.setItem('__rprevention_live_state', JSON.stringify({
+                        timer: State.timer,
+                        libSession: State.libSession,
+                        pomodoro: window.Pomodoro ? window.Pomodoro.state : null
+                    }));
+                } catch (e) {}
+
+                if(!State.user) return; // Don't attempt to sync if offline or unauthenticated
                 setDoc(doc(db, DataLayer.getPath('settings'), 'liveState'), { timer: State.timer, libSession: State.libSession }, {merge: true});
             },
 
             saveSession: async (sessionObj) => {
                 try {
                     const colRef = collection(db, DataLayer.getPath('sessions'));
-                    const id = sessionObj.id || doc(colRef).id;
+                    const id = sessionObj.id || crypto.randomUUID(); // Guard against duplicates from offline retry
                     await setDoc(doc(db, DataLayer.getPath('sessions'), id), Object.assign({}, sessionObj, {id}), {merge: true});
                 } catch(e) { console.error(e); }
             },
@@ -1101,7 +1183,7 @@
             saveLibraryVisit: async (visitObj) => {
                 try {
                     const colRef = collection(db, DataLayer.getPath('library'));
-                    const id = visitObj.id || doc(colRef).id;
+                    const id = visitObj.id || crypto.randomUUID();
                     await setDoc(doc(db, DataLayer.getPath('library'), id), Object.assign({}, visitObj, {id}), {merge: true});
                 } catch(e) { console.error(e); }
             },
@@ -1159,12 +1241,12 @@
                         
                         if(data.sessions && Array.isArray(data.sessions)) {
                             data.sessions.forEach(s => {
-                                if(s.duration > 0 && s.startTime) batch.set(doc(sessRef, s.id || doc(sessRef).id), s, {merge: true});
+                                if(s.duration > 0 && s.startTime) batch.set(doc(sessRef, s.id || crypto.randomUUID()), s, {merge: true});
                             });
                         }
                         if(data.library && Array.isArray(data.library)) {
                             data.library.forEach(l => {
-                                if(l.duration > 0 && l.startTime) batch.set(doc(libRef, l.id || doc(libRef).id), l, {merge: true});
+                                if(l.duration > 0 && l.startTime) batch.set(doc(libRef, l.id || crypto.randomUUID()), l, {merge: true});
                             });
                         }
                         await batch.commit();
@@ -1223,6 +1305,7 @@
 
         let focusRafId = null;
         window.FocusTimer = {
+            isProcessing: false, // Concurrency lock
             currentMs: () => State.timer.running ? State.timer.elapsed + (Utils.now() - State.timer.start) : State.timer.elapsed,
             
             updateSubjectUI: () => {
@@ -1231,7 +1314,7 @@
                     subSel.add(new Option(State.timer.subject, State.timer.subject));
                 }
                 if(subSel) subSel.value = State.timer.subject;
-                document.getElementById('focus-chapter-input').value = State.timer.chapter;
+                document.getElementById('focus-chapter-input').value = State.timer.chapter || '';
                 
                 const txt = `${State.timer.subject} ${State.timer.chapter ? '- '+State.timer.chapter : ''}`;
                 document.getElementById('focus-meta').textContent = State.timer.running ? 'FOCUSING' : 'READY';
@@ -1300,26 +1383,32 @@
             },
 
             start: () => {
-                if(State.timer.running) return;
+                if(State.timer.running || FocusTimer.isProcessing) return;
+                FocusTimer.isProcessing = true;
                 Utils.playAudio('start');
                 State.timer.running = true; State.timer.start = Utils.now();
                 FocusTimer.updateSubject(); 
                 DataLayer.saveLiveState(); FocusTimer.startLocalIntervalOnly(); 
+                FocusTimer.isProcessing = false;
             },
 
             pause: () => {
-                if(!State.timer.running) return;
+                if(!State.timer.running || FocusTimer.isProcessing) return;
+                FocusTimer.isProcessing = true;
                 State.timer.running = false; State.timer.elapsed += (Utils.now() - State.timer.start);
                 DataLayer.saveLiveState(); FocusTimer.stopLocalIntervalOnly();
+                FocusTimer.isProcessing = false;
             },
 
             stop: async () => {
+                if (FocusTimer.isProcessing) return;
+                FocusTimer.isProcessing = true;
                 FocusTimer.pause(); Utils.playAudio('end');
                 const ms = State.timer.elapsed;
                 
                 if(ms < 60000) { 
                     const discard = await DialogSystem.show("Short Session", "Session under 1 minute. Discard?", true);
-                    if(discard) { FocusTimer.discardSession(); return; } 
+                    if(discard) { FocusTimer.discardSession(); FocusTimer.isProcessing = false; return; } 
                 }
                 
                 document.getElementById('manual-modal-title').textContent = "Save Completed Session";
@@ -1348,6 +1437,7 @@
                 if(document.getElementById('fullscreen-overlay').classList.contains('active')) FocusTimer.exitFullscreen();
                 
                 UI.openModal('manual-session-modal', false);
+                FocusTimer.isProcessing = false;
             },
 
             discardSession: () => {
@@ -1381,6 +1471,7 @@
 
         let libRafId = null;
         window.LibraryTracker = {
+            isProcessing: false,
             renderLoop: () => {
                 const ms = Utils.now() - State.libSession.start; const fmt = Utils.formatMs(ms);
                 document.getElementById('lib-timer-display').textContent = fmt; document.getElementById('dash-lib-timer').textContent = fmt;
@@ -1400,6 +1491,9 @@
                 document.getElementById('dash-lib-timer').textContent = '00:00:00'; WakeLockManager.update();
             },
             toggle: async () => {
+                if (LibraryTracker.isProcessing) return;
+                LibraryTracker.isProcessing = true;
+
                 if(State.libSession.active) {
                     const dur = Utils.now() - State.libSession.start; 
                     State.libSession.active = false;
@@ -1414,6 +1508,7 @@
                     State.libSession.active = true; State.libSession.start = Utils.now();
                     DataLayer.saveLiveState(); LibraryTracker.startLocalIntervalOnly();
                 }
+                LibraryTracker.isProcessing = false;
             },
             updateUI: () => {
                 const list = document.getElementById('lib-history-list'); list.innerHTML = '';
@@ -1425,7 +1520,8 @@
                     if(i < 15) {
                         const d = new Date(v.startTime);
                         const row = document.createElement('div'); row.className = 'list-item'; row.id = `lib-row-${v.id}`;
-                        row.innerHTML = `<div><div style="font-weight:500; font-size:0.9em;">Library Visit</div><div class="text-xs text-muted">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono font-weight:600">${Utils.formatMs(v.duration)}</div><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" data-action="editLib" data-id="${v.id}"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" data-action="delLib" data-id="${v.id}"><i class="ph ph-trash"></i></button></div>`;
+                        row.dataset.logId = v.id; row.dataset.logType = 'library';
+                        row.innerHTML = `<div><div style="font-weight:500; font-size:0.9em;">Library Visit</div><div class="text-xs text-muted">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono font-weight:600">${Utils.formatMs(v.duration)}</div><div style="display:flex;"><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" data-action="editLib" data-id="${v.id}"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" data-action="delLib" data-id="${v.id}"><i class="ph ph-trash"></i></button></div></div>`;
                         list.appendChild(row);
                     }
                 });
@@ -1467,15 +1563,18 @@
                     Utils.playAudio('start'); Pomodoro.state.running = true; Pomodoro.state.targetEnd = Utils.now() + (Pomodoro.state.remaining * 1000);
                     WakeLockManager.update(); document.getElementById('pomo-btn-main').innerHTML = '<i class="ph-fill ph-pause"></i> Pause'; pomoRafId = requestAnimationFrame(Pomodoro.renderLoop);
                 }
+                DataLayer.saveLiveState(); // Backup pomo state
             },
             complete: () => {
                 Utils.playAudio('end');
                 if(Pomodoro.state.mode === 'focus') { if(Pomodoro.state.cycle % 4 === 0) Pomodoro.setMode('long'); else Pomodoro.setMode('short'); } 
                 else { if(Pomodoro.state.mode === 'long') Pomodoro.state.cycle = 1; else Pomodoro.state.cycle++; Pomodoro.setMode('focus'); }
+                DataLayer.saveLiveState();
             },
             reset: () => { 
                 Pomodoro.setMode(Pomodoro.state.mode); 
                 if(!Pomodoro.state.running) Pomodoro.updateUI(); 
+                DataLayer.saveLiveState();
             },
             skip: () => { if(Pomodoro.state.running) Pomodoro.complete(); },
             saveSettings: () => { 
@@ -1489,7 +1588,7 @@
                 Pomodoro.reset(); 
             }
         };
-        
+
         window.SettingsSystem = {
             openModal: () => { SettingsSystem.populateUI(); UI.openModal('settings-modal'); },
             populateUI: () => {
@@ -1514,7 +1613,7 @@
                 const list = document.getElementById('settings-subject-list'); list.innerHTML = '';
                 State.subjects.forEach(sub => {
                     const isDefault = ['Physics', 'Chemistry', 'Mathematics', 'English', 'Other'].includes(sub.name);
-                    const div = document.createElement('div'); div.className = 'list-item'; div.style="padding: 8px;";
+                    const div = document.createElement('div'); div.className = 'list-item'; div.style="padding: 8px; cursor: default;";
                     div.innerHTML = `<div style="display:flex; align-items:center; gap:8px;"><span class="dot" style="background: ${sub.color};"></span> ${sub.name}</div>${!isDefault ? `<button class="btn btn-icon btn-sm btn-danger" data-action="delSub" data-name="${sub.name}"><i class="ph ph-trash"></i></button>` : ''}`;
                     list.appendChild(div);
                 });
@@ -1570,7 +1669,8 @@
                     const d = new Date(s.startTime);
                     const color = Utils.getSubjectColor(s.subject);
                     const div = document.createElement('div'); div.className = 'list-item'; div.id = `session-row-${s.id}`;
-                    div.innerHTML = `<div><div style="font-weight:600; font-size:0.95em; display:flex; align-items:center; gap:8px;"><span class="dot" style="background: ${color};"></span>${s.subject} ${s.chapter ? `<span class="text-muted font-normal text-sm">- ${s.chapter}</span>` : ''}</div><div class="text-xs text-muted" style="margin-top:4px;">${d.toLocaleDateString()} at ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${s.notes ? `<div class="text-xs text-muted" style="margin-top:2px; font-style:italic;">"${s.notes}"</div>` : ''}</div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono">${Utils.formatMs(s.duration)}</div><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" data-action="editSess" data-id="${s.id}"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" data-action="delSess" data-id="${s.id}"><i class="ph ph-trash"></i></button></div>`;
+                    div.dataset.logId = s.id; div.dataset.logType = 'session';
+                    div.innerHTML = `<div><div style="font-weight:600; font-size:0.95em; display:flex; align-items:center; gap:8px;"><span class="dot" style="background: ${color};"></span>${s.subject} ${s.chapter ? `<span class="text-muted font-normal text-sm">- ${s.chapter}</span>` : ''}</div><div class="text-xs text-muted" style="margin-top:4px;">${d.toLocaleDateString()} at ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${s.notes ? `<div class="text-xs text-muted" style="margin-top:2px; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 200px;">"${s.notes}"</div>` : ''}</div><div style="display:flex; align-items:center; gap:16px;"><div class="font-mono">${Utils.formatMs(s.duration)}</div><div style="display:flex;"><button class="btn btn-icon btn-sm" style="color:var(--text-secondary);" data-action="editSess" data-id="${s.id}"><i class="ph ph-pencil-simple"></i></button><button class="btn btn-icon btn-sm btn-danger" data-action="delSess" data-id="${s.id}"><i class="ph ph-trash"></i></button></div></div>`;
                     frag.appendChild(div);
                 });
 
@@ -1600,6 +1700,34 @@
                     const batch = writeBatch(db);
                     toDelete.forEach(s => batch.delete(doc(db, DataLayer.getPath('sessions'), s.id)));
                     batch.commit().then(() => DialogSystem.show("Delete Complete", `${toDelete.length} logs deleted.`));
+                }
+            }
+        };
+
+        window.LifecycleManager = {
+            recover: () => {
+                // If local state says the timer is running, forcefully restart rendering algorithms 
+                if (State.timer.running && window.FocusTimer) {
+                    FocusTimer.startLocalIntervalOnly();
+                    FocusTimer.updateSubjectUI();
+                }
+                if (State.libSession.active && window.LibraryTracker) {
+                    LibraryTracker.startLocalIntervalOnly();
+                }
+                if (window.Pomodoro && window.Pomodoro.state.running) {
+                    cancelAnimationFrame(pomoRafId);
+                    pomoRafId = requestAnimationFrame(window.Pomodoro.renderLoop);
+                }
+            },
+            handleAbandonedSessions: async () => {
+                // Checks for sessions that were running and seemingly abandoned (> 12 hours)
+                if (State.timer.running && (Utils.now() - State.timer.updatedAt > 12 * 3600 * 1000)) {
+                    const act = await DialogSystem.showActionDialog("Abandoned Session", "We found an old study session still running in the background.", [
+                        {label: 'Discard', value: 'discard', type: 'danger'},
+                        {label: 'Save & Stop', value: 'save', type: 'primary'}
+                    ]);
+                    if (act === 'save') FocusTimer.stop();
+                    else FocusTimer.discardSession();
                 }
             }
         };
@@ -1642,12 +1770,14 @@
                     UI.closeModal('manual-session-modal'); e.target.reset(); document.getElementById('btn-discard-session').style.display = 'none';
                 });
 
-                // Attach centralized event listeners removing raw inline onclick
                 UI.initEventListeners();
                 UI.initDragDrop(); UI.initMiniTimerDrag();
                 
                 if (!window.onlineListenerAdded) {
-                    window.addEventListener('online', () => { document.getElementById('global-sync-status').innerHTML = '<span class="sync-dot"></span> Synced'; });
+                    window.addEventListener('online', () => { 
+                        document.getElementById('global-sync-status').innerHTML = '<span class="sync-dot syncing"></span> Syncing...'; 
+                        Utils.syncTime(); // Re-sync offset on connection recovery
+                    });
                     window.addEventListener('offline', () => { document.getElementById('global-sync-status').innerHTML = '<span class="sync-dot offline"></span> Offline'; });
                     window.onlineListenerAdded = true;
                 }
@@ -1656,18 +1786,50 @@
                     if (State.settings.floatingTimerMode === 'disabled') return;
                     const mt = document.getElementById('mini-timer');
                     const rect = mt.getBoundingClientRect();
-                    if(rect.right > window.innerWidth || rect.bottom > window.innerHeight) {
-                        mt.style.left = Math.max(0, Math.min(rect.left, window.innerWidth - rect.width)) + 'px';
-                        mt.style.top = Math.max(0, Math.min(rect.top, window.innerHeight - rect.height)) + 'px';
-                    }
+                    // Clamp to viewport bounds
+                    mt.style.left = Math.max(0, Math.min(rect.left, window.innerWidth - rect.width)) + 'px';
+                    mt.style.top = Math.max(0, Math.min(rect.top, window.innerHeight - rect.height)) + 'px';
                 });
                 
                 if(!State.timer.running && State.timer.elapsed === 0) {
                      document.querySelectorAll('#focus-btn-start, #dash-btn-start, #fs-btn-start').forEach(e => { e.innerHTML = '<i class="ph-fill ph-play"></i> Start'; });
                 }
+
+                LifecycleManager.handleAbandonedSessions();
             },
 
             initEventListeners: () => {
+                // OS/Browser Lifecycle & Visibility Handlers
+                if (!window.lifecycleListenersAdded) {
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') {
+                            WakeLockManager.update();
+                            DataLayer.loadLocalLiveState();
+                            LifecycleManager.recover();
+                        } else {
+                            DataLayer.saveLiveState(); // OS is hiding us, save immediately
+                        }
+                    });
+
+                    // Safari & Mobile Chrome Background Restarts
+                    window.addEventListener('pageshow', (e) => { DataLayer.loadLocalLiveState(); LifecycleManager.recover(); });
+                    
+                    // Android OS specific freeze/resume
+                    document.addEventListener('freeze', () => { DataLayer.saveLiveState(); });
+                    document.addEventListener('resume', () => {
+                        DataLayer.loadLocalLiveState(); 
+                        LifecycleManager.recover();
+                    });
+
+                    // General Unload Guard
+                    window.addEventListener('beforeunload', () => { 
+                        UndoSystem.executePending(); // Ensure any pending deletions aren't lost
+                        DataLayer.saveLiveState(); 
+                    });
+
+                    window.lifecycleListenersAdded = true;
+                }
+
                 // Keydown
                 if (!window.keydownListenerAdded) {
                     document.addEventListener('keydown', (e) => {
@@ -1700,6 +1862,23 @@
                 document.getElementById('btn-close-settings-modal').addEventListener('click', () => UI.closeModal('settings-modal'));
                 document.getElementById('btn-logout-action').addEventListener('click', AuthSystem.logout);
                 document.getElementById('btn-undo').addEventListener('click', UndoSystem.executeUndo);
+                
+                // Session Details Modal Actions
+                document.getElementById('btn-close-details-modal').addEventListener('click', () => UI.closeModal('session-details-modal'));
+                document.getElementById('btn-details-edit').addEventListener('click', () => {
+                    const id = document.getElementById('detail-log-id').value;
+                    const type = document.getElementById('detail-log-type').value;
+                    UI.closeModal('session-details-modal');
+                    if (type === 'session') UI.editSession(id);
+                    else UI.editLibraryVisit(id);
+                });
+                document.getElementById('btn-details-delete').addEventListener('click', () => {
+                    const id = document.getElementById('detail-log-id').value;
+                    const type = document.getElementById('detail-log-type').value;
+                    UI.closeModal('session-details-modal');
+                    if (type === 'session') UndoSystem.requestDeleteSession(id);
+                    else UndoSystem.requestDeleteLibrary(id);
+                });
 
                 // Pomodoro Actions
                 document.getElementById('pomo-btn-main').addEventListener('click', Pomodoro.toggle);
@@ -1735,10 +1914,11 @@
                     });
                 });
 
-                // Global Event Delegation for dynamic lists
+                // Global Event Delegation for dynamic lists & items
                 document.body.addEventListener('click', (e) => {
                     const btn = e.target.closest('button[data-action]');
                     if(btn) {
+                        e.stopPropagation(); // prevent triggering item click
                         const action = btn.dataset.action;
                         const id = btn.dataset.id;
                         if(action === 'editSess') UI.editSession(id);
@@ -1746,6 +1926,12 @@
                         if(action === 'editLib') UI.editLibraryVisit(id);
                         if(action === 'delLib') UndoSystem.requestDeleteLibrary(id);
                         if(action === 'delSub') SettingsSystem.deleteSubject(btn.dataset.name);
+                        return;
+                    }
+                    // Handle log item clicks for details modal
+                    const logItem = e.target.closest('.list-item[data-log-id]');
+                    if(logItem) {
+                        UI.showLogDetails(logItem.dataset.logId, logItem.dataset.logType);
                     }
                 });
 
@@ -1818,6 +2004,13 @@
                 mt.onclick = (e) => { if (isDragging) { e.preventDefault(); e.stopPropagation(); return; } UI.switchView('focus'); };
                 State.settings.floatingTimerMode === 'disabled' ? mt.classList.remove('draggable-enabled') : mt.classList.add('draggable-enabled');
                 
+                // Force a clamp immediately on initialization just in case window size changed
+                if(mt.style.left) {
+                    const rect = mt.getBoundingClientRect();
+                    mt.style.left = Math.max(0, Math.min(rect.left, window.innerWidth - rect.width)) + 'px';
+                    mt.style.top = Math.max(0, Math.min(rect.top, window.innerHeight - rect.height)) + 'px';
+                }
+
                 if(State.timer.running || State.timer.elapsed > 0) {
                     if (UI.currentView !== 'focus') mt.style.display = 'flex';
                 } else {
@@ -1864,7 +2057,52 @@
                 }
                 document.getElementById(id).classList.add('active');
             },
-            closeModal: (id) => { document.getElementById(id).classList.remove('active'); if(id === 'manual-session-modal') document.getElementById('manual-id').value = ''; },
+            closeModal: (id) => { 
+                document.getElementById(id).classList.remove('active'); 
+                if(id === 'manual-session-modal') document.getElementById('manual-id').value = ''; 
+            },
+
+            showLogDetails: (id, type) => {
+                document.getElementById('detail-log-id').value = id;
+                document.getElementById('detail-log-type').value = type;
+
+                const cDot = document.getElementById('detail-color-dot');
+                const tText = document.getElementById('detail-title-text');
+                const cDisplay = document.getElementById('detail-row-chapter');
+                const nDisplay = document.getElementById('detail-row-notes');
+                
+                if (type === 'session') {
+                    const s = State.sessions.find(x => x.id === id); if(!s) return;
+                    const d = new Date(s.startTime); const e = new Date(s.endTime);
+                    const color = Utils.getSubjectColor(s.subject);
+                    
+                    cDot.style.display = 'inline-block'; cDot.style.background = color;
+                    tText.textContent = s.subject || 'Session Details';
+                    document.getElementById('detail-duration-display').textContent = Utils.formatHM(s.duration);
+                    document.getElementById('detail-date').textContent = d.toLocaleDateString(undefined, {weekday:'long', year:'numeric', month:'short', day:'numeric'});
+                    document.getElementById('detail-timeframe').textContent = `${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} - ${e.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
+                    
+                    if (s.chapter) { cDisplay.style.display = 'flex'; document.getElementById('detail-chapter').textContent = s.chapter; }
+                    else { cDisplay.style.display = 'none'; }
+                    
+                    if (s.notes) { nDisplay.style.display = 'flex'; document.getElementById('detail-notes').textContent = s.notes; }
+                    else { nDisplay.style.display = 'none'; }
+                    
+                } else if (type === 'library') {
+                    const l = State.library.find(x => x.id === id); if(!l) return;
+                    const d = new Date(l.startTime); const e = new Date(l.endTime);
+                    
+                    cDot.style.display = 'none';
+                    tText.textContent = 'Library Visit';
+                    document.getElementById('detail-duration-display').textContent = Utils.formatHM(l.duration);
+                    document.getElementById('detail-date').textContent = d.toLocaleDateString(undefined, {weekday:'long', year:'numeric', month:'short', day:'numeric'});
+                    document.getElementById('detail-timeframe').textContent = `${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} - ${e.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
+                    
+                    cDisplay.style.display = 'none'; nDisplay.style.display = 'none';
+                }
+                
+                UI.openModal('session-details-modal');
+            },
 
             updateDashboard: () => {
                 const todayStart = Utils.getStartOfDay(); const todaySessions = State.sessions.filter(s => s.startTime >= todayStart);
@@ -1941,6 +2179,7 @@
                     const d = new Date(s.startTime);
                     const color = Utils.getSubjectColor(s.subject);
                     const div = document.createElement('div'); div.className = 'list-item';
+                    div.dataset.logId = s.id; div.dataset.logType = 'session';
                     div.innerHTML = `<div><div style="font-weight:600; font-size:0.9em; display:flex; align-items:center; gap:6px;"><span class="dot" style="background: ${color};"></span> ${s.subject}</div><div class="text-xs text-muted" style="margin-top:2px;">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div><div class="font-mono font-weight:600">${Utils.formatHM(s.duration)}</div>`;
                     frag.appendChild(div);
                 });
@@ -1950,7 +2189,10 @@
             applyDashboardLayout: () => {
                 if (State.settings.dashboardLayout && State.settings.dashboardLayout.length > 0) {
                     const grid = document.getElementById('drag-grid');
-                    State.settings.dashboardLayout.forEach(id => { const el = document.getElementById(id); if (el) grid.appendChild(el); });
+                    State.settings.dashboardLayout.forEach(id => { 
+                        const el = document.getElementById(id); 
+                        if (el && el.classList.contains('draggable-widget')) grid.appendChild(el); 
+                    });
                 }
             },
 
@@ -2034,6 +2276,10 @@
             document.getElementById('settings-version').textContent = `Build ${APP_VERSION}`;
 
             Utils.syncTime(); // Sync time in the background, do not block app load
+            
+            // Instantly load any locally cached session state so that if we bypass Auth via cache, we don't start blank
+            DataLayer.loadLocalLiveState();
+
             const btn = document.getElementById('btn-google-signin');
             btn.addEventListener('click', async () => {
                 btn.disabled = true; btn.innerHTML = '<div class="loader-spinner" style="width:16px;height:16px;margin:0;border-width:2px;"></div>';
@@ -2050,9 +2296,21 @@
             });
 
             let isAppInitialized = false;
+            
+            // Timeout logic for slow connections checking auth state
+            const authTimeout = setTimeout(() => {
+                if(!State.user) {
+                    document.getElementById('auth-loading').style.display = 'none'; 
+                    document.getElementById('auth-login').style.display = 'flex';
+                    document.getElementById('auth-error').innerHTML = `Slow connection. Unable to verify session.`; 
+                    document.getElementById('auth-error').style.display = 'block';
+                }
+            }, 10000);
+
             if(window.authStateUnsub) window.authStateUnsub();
             
             window.authStateUnsub = onAuthStateChanged(auth, async (user) => {
+                clearTimeout(authTimeout);
                 const overlay = document.getElementById('auth-overlay');
                 if (user) {
                     State.user = user;
@@ -2067,7 +2325,10 @@
                         if(!snap.exists()) await setDoc(userRef, { name: user.displayName || "Anonymous", subjects: State.subjects, createdAt: serverTimestamp() }, {merge: true});
                         
                         if(!isAppInitialized) {
-                            DataLayer.initRealtimeSync(); FocusTimer.updateSubjectUI(); FocusTimer.renderLoop(); UI.init();
+                            DataLayer.initRealtimeSync(); 
+                            // Re-apply local state and recover the active UI immediately
+                            DataLayer.loadLocalLiveState();
+                            UI.init();
                             isAppInitialized = true;
                         }
 
